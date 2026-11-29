@@ -1,0 +1,21 @@
+# Entorno
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Herramientas
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Copia para la página: se regenera con `python -m ruteo export-web`.
+# El resto de outputs/ y docs/img/ se versiona para poder verlo en GitHub sin correr nada.
+outputs/web/
+
+# Datos de un cliente: nunca al repositorio.
+data/cliente/
+*.local.*
+.env

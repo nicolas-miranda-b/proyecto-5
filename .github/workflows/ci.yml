@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Instalar
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint, formato, tipos y pruebas
+        run: make check
+
+      # El cálculo completo (tres días de reparto y el control de combustible) tarda unos dos minutos.
+      - name: Reproducir (build + report + export-web)
+        run: make reproducir
+
+      # Las tablas, el reporte y las cifras del README tienen que ser las que salen del código.
+      - name: Las cifras del repo salen del código
+        run: git diff --exit-code -- outputs README.md
+
+      - name: Guardar salidas
+        uses: actions/upload-artifact@v4
+        with:
+          name: salidas
+          path: |
+            outputs/
+            docs/img/

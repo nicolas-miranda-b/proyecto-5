@@ -1,0 +1,75 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ruteo-reparto"
+version = "1.0.0"
+description = "Ruteo de reparto, costo diario, qué hacer cuando la flota no alcanza y control de combustible sobre la red vial real de Santa Cruz de la Sierra (datos de operación simulados)."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Nicolás Miranda Bastos" }]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "networkx==3.7",
+    "numpy==2.5.5",
+    "ortools==9.15.6755",
+    "matplotlib==3.11.2",
+]
+
+[project.urls]
+Homepage = "https://github.com/nicolas-miranda-b/proyecto-5"
+Repository = "https://github.com/nicolas-miranda-b/proyecto-5"
+Demo = "https://nicolas-miranda-b.github.io/proyectos/ruteo/"
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+    # networkx no trae tipos; mypy estricto los toma de typeshed.
+    "types-networkx==3.6.1.20261108",
+]
+
+[project.scripts]
+ruteo = "ruteo.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4", "PL", "RUF", "N", "PTH", "NPY"]
+ignore = [
+    "PLR0913", # muchos argumentos: los modelos tienen parámetros con nombre a propósito
+    "PLR2004", # números mágicos: los supuestos están documentados donde se usan
+    "PLR0915", # funciones largas: el armado del modelo se lee mejor de corrido
+    "RUF001",  # caracteres ambiguos: el texto en español usa «», – y ×
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests"]
+mypy_path = "src"
+warn_unreachable = true
+
+# OR-Tools no publica tipos (no trae py.typed): solo ese módulo se importa sin verificar.
+[[tool.mypy.overrides]]
+module = ["ortools", "ortools.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
