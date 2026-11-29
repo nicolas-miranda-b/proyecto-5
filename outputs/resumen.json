@@ -175,15 +175,15 @@
           },
           "optimizado": {
             "pedidos": 100,
-            "entregados": 82,
-            "a_tiempo_pct": 82.0,
-            "km": 177.0,
-            "horas": 15.3,
+            "entregados": 84,
+            "a_tiempo_pct": 84.0,
+            "km": 202.7,
+            "horas": 16.3,
             "horas_extra": 0.0,
             "camiones": 6,
             "vueltas": 6,
             "cajas_de_mas": 0,
-            "costo_bs": 1315
+            "costo_bs": 1454
           }
         }
       },
@@ -199,11 +199,11 @@
           "cumple": true
         },
         "postergar": {
-          "costo_bs": 1918,
+          "costo_bs": 1920,
           "cumple": false
         },
         "ventanas": {
-          "costo_bs": 1239,
+          "costo_bs": 1380,
           "cumple": false
         }
       }
