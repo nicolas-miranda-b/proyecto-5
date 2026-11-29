@@ -1,5 +1,7 @@
 # Ruteo de reparto en Santa Cruz: cuánto cuesta un día y qué hacer cuando la flota no alcanza
 
+[![CI](https://github.com/nicolas-miranda-b/proyecto-5/actions/workflows/ci.yml/badge.svg)](https://github.com/nicolas-miranda-b/proyecto-5/actions/workflows/ci.yml) · **Demo interactiva:** <https://nicolas-miranda-b.github.io/proyectos/ruteo/>
+
 > **In English.** A portfolio case on last-mile delivery in Santa Cruz de la Sierra, Bolivia, built
 > on the city's real road network (OpenStreetMap). On a simulated day of 64 deliveries, routing the
 > six trucks with OR-Tools (capacitated VRP with time windows) instead of fixed zones cuts **22 % of
