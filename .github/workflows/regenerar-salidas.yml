@@ -1,0 +1,41 @@
+name: Regenerar salidas en Linux (temporal)
+
+# Corre una vez en la rama revision-29nov: rehace outputs/, el README y las figuras en Linux (la
+# plataforma de referencia del CI) y se borra a sí mismo en el mismo commit.
+on:
+  push:
+    branches: [revision-29nov]
+    paths: [".github/workflows/regenerar-salidas.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  regenerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Instalar
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Reproducir
+        run: make reproducir
+
+      - name: Commit de las salidas
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/regenerar-salidas.yml
+          git add outputs README.md docs/img
+          git commit -m "chore: salidas regeneradas en Linux, la plataforma del CI" -m "Las figuras PNG salen distintas en Windows; la referencia es la del CI."
+          git push
