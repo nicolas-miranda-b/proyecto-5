@@ -11,8 +11,10 @@ Para los días en que la flota no alcanza:
 
 * **Con disyunciones** (``disyunciones=True``), cada pedido se puede dejar fuera pagando una
   penalidad mayor que cualquier ahorro de ruta: el solver entrega todo lo que entra y declara el
-  resto fuera, en lugar de no devolver nada. :func:`causa_fuera` dice por qué quedó fuera cada uno,
-  con una regla que se puede verificar a mano (capacidad o ventana).
+  resto fuera, en lugar de no devolver nada. Si la cuenta de capacidad dice que el día no entra en
+  una vuelta, la búsqueda arranca de un **empaquetado** (:func:`empaquetar`): el mayor número de
+  pedidos que entra en la flota, que se calcula de forma exacta. :func:`causa_fuera` dice por qué
+  quedó fuera cada uno, con una regla que se puede verificar (capacidad, ventana o búsqueda).
 * **Con recargas** (``recargas=1``), cada camión puede volver al depósito, cargar de nuevo y salir a
   una segunda vuelta dentro de la jornada. El plan manual tiene su equivalente:
   :func:`plan_antes_con_recarga`, en el que el chofer vuelve a cargar cuando el próximo pedido ya no
@@ -38,7 +40,7 @@ from dataclasses import dataclass, field
 from ortools.constraint_solver import pywrapcp, routing_enums_pb2
 
 from ruteo.config import CENTRO, RECARGA_MIN
-from ruteo.escenario import Escenario, Matrices
+from ruteo.escenario import Escenario, Matrices, recortar
 
 #: Segundos por minuto: el modelo de OR-Tools trabaja con enteros (segundos).
 _ESCALA = 60
@@ -391,9 +393,28 @@ def plan_despues(
     ``Plan.fuera`` dice qué quedó sin entregar. Con ``recargas`` (por camión, solo con ventanas),
     cada camión puede volver al depósito, tardar ``recarga_min`` en cargar y salir de nuevo: hay un
     nodo de recarga por camión y vuelta extra, en el depósito, que el camión usa o no.
+
+    Con disyunciones, sin recargas y un día que no entra en una vuelta (:func:`cuenta_capacidad`),
+    la búsqueda no arranca de ``PATH_CHEAPEST_ARC``, que llena los camiones en el orden en que
+    encuentra los arcos y deja fuera más pedidos de los necesarios, sino de :func:`rutas_iniciales`:
+    las rutas de los pedidos de :func:`empaquetar`. Como la búsqueda nunca devuelve un plan peor que
+    aquel del que arranca y cada pedido fuera cuesta más que cualquier ruta, el plan deja fuera, a
+    lo sumo, lo que deja fuera el empaquetado.
     """
     if recargas and not con_ventanas:
         raise ValueError("Las vueltas extra necesitan el reloj de la jornada: usa con_ventanas=True.")
+    inicial = (
+        rutas_iniciales(
+            escenario,
+            matrices,
+            con_ventanas=con_ventanas,
+            costo_fijo_min=costo_fijo_min,
+            limite_soluciones=limite_soluciones,
+            limite_segundos=limite_segundos,
+        )
+        if disyunciones and not recargas and not cuenta_capacidad(escenario).alcanza
+        else None
+    )
     n = escenario.n + 1
     extra = escenario.camiones * recargas  # nodos de recarga: todos en el depósito
     punto = [*range(n), *([0] * extra)]  # punto de la matriz de cada nodo del modelo
@@ -443,7 +464,7 @@ def plan_despues(
     parametros.solution_limit = limite_soluciones
     parametros.time_limit.FromSeconds(limite_segundos)
     inicio = time.perf_counter()
-    solucion = modelo.SolveWithParameters(parametros)
+    solucion = _resolver(modelo, manager, parametros, inicial)
     segundos = time.perf_counter() - inicio
     if solucion is None:
         estado = _ESTADOS.get(int(modelo.status()), str(modelo.status()))
@@ -452,13 +473,14 @@ def plan_despues(
     vueltas, fuera = _leer_solucion(modelo, manager, solucion, escenario.camiones, n)
     info: dict[str, object] = {
         "modelo": "CVRPTW" if con_ventanas else "CVRP",
-        "primera_solucion": "PATH_CHEAPEST_ARC",
+        "primera_solucion": "PATH_CHEAPEST_ARC" if inicial is None else "empaquetado de capacidad",
         "metaheuristica": "GUIDED_LOCAL_SEARCH",
         "limite_soluciones": limite_soluciones,
         "costo_fijo_camion_min": costo_fijo_min,
         "estado": _ESTADOS.get(int(modelo.status()), str(modelo.status())),
         "corte": "tiempo" if segundos >= 0.98 * limite_segundos else "soluciones",
         "objetivo_min": round(solucion.ObjectiveValue() / _ESCALA, 2),
+        **({} if inicial is None else {"fuera_al_arrancar": escenario.n - sum(len(r) for r in inicial)}),
     }
     if disyunciones:
         info["disyunciones"] = True
@@ -473,6 +495,24 @@ def plan_despues(
         )
     rutas = [recorrido[0] for recorrido in vueltas]
     return evaluar(escenario, matrices, rutas, nombre, con_ventanas=con_ventanas, solver=info, fuera=fuera)
+
+
+def _resolver(
+    modelo: pywrapcp.RoutingModel,
+    manager: pywrapcp.RoutingIndexManager,
+    parametros: object,
+    inicial: Sequence[Sequence[int]] | None,
+) -> pywrapcp.Assignment | None:
+    """Resuelve desde la primera solución de los parámetros o, si se dan, desde las rutas
+    ``inicial`` (una por camión, clientes de 1 a n)."""
+    if inicial is None:
+        return modelo.SolveWithParameters(parametros)
+    modelo.CloseModelWithParameters(parametros)
+    indices = [[manager.NodeToIndex(c) for c in ruta] for ruta in inicial]
+    arranque = modelo.ReadAssignmentFromRoutes(indices, True)
+    if arranque is None:
+        raise RuntimeError("Las rutas del empaquetado no son un plan válido del modelo.")
+    return modelo.SolveFromAssignmentWithParameters(arranque, parametros)
 
 
 def _permitir_recargas(
@@ -624,6 +664,113 @@ def cuenta_capacidad(escenario: Escenario, vueltas: int = 1) -> CuentaCapacidad:
     return CuentaCapacidad(escenario.cajas_totales, capacidad, faltan, minimos)
 
 
+def repartir(cajas: Sequence[int], camiones: int, capacidad: int) -> list[list[int]] | None:
+    """Un reparto de los pedidos ``cajas`` en ``camiones`` de ``capacidad`` sin pasarla, o ``None``
+    si no existe ninguno. Devuelve, por camión, las posiciones de ``cajas`` que lleva.
+
+    Es exacto. Primero, la cuenta: si las cajas suman más que la flota, no hay reparto. Después,
+    el más grande primero en el primer camión con lugar (*first fit decreasing*), que casi siempre
+    alcanza. Si no, una búsqueda exhaustiva con los pedidos de mayor a menor, que no prueba dos
+    camiones con la misma carga (son intercambiables), recuerda los estados que ya fallaron y corta
+    cuando el lugar que queda útil (el que admite al pedido más chico que falta) no alcanza para lo
+    que falta. Solo usa enteros: da el mismo reparto en cualquier máquina.
+    """
+    orden = sorted(range(len(cajas)), key=lambda i: (-cajas[i], i))
+    if sum(cajas) > camiones * capacidad or any(cajas[i] > capacidad for i in orden):
+        return None
+    cargas = [0] * camiones
+    reparto: list[list[int]] = [[] for _ in range(camiones)]
+    for i in orden:
+        k = next((k for k in range(camiones) if cargas[k] + cajas[i] <= capacidad), None)
+        if k is None:
+            break
+        cargas[k] += cajas[i]
+        reparto[k].append(i)
+    else:
+        return reparto
+
+    cargas = [0] * camiones
+    reparto = [[] for _ in range(camiones)]
+    faltan = [0] * (len(orden) + 1)  # cajas que faltan repartir desde cada posición
+    for pos in range(len(orden) - 1, -1, -1):
+        faltan[pos] = faltan[pos + 1] + cajas[orden[pos]]
+    fallidos: set[tuple[int, tuple[int, ...]]] = set()
+
+    def ubicar(pos: int) -> bool:
+        if pos == len(orden):
+            return True
+        clave = (pos, tuple(sorted(cargas)))
+        if clave in fallidos:
+            return False
+        menor = cajas[orden[-1]]
+        util = sum(capacidad - c for c in cargas if capacidad - c >= menor)
+        if util >= faltan[pos]:
+            i, probadas = orden[pos], set()
+            for k in range(camiones):
+                if cargas[k] + cajas[i] > capacidad or cargas[k] in probadas:
+                    continue
+                probadas.add(cargas[k])
+                cargas[k] += cajas[i]
+                reparto[k].append(i)
+                if ubicar(pos + 1):
+                    return True
+                cargas[k] -= cajas[i]
+                reparto[k].pop()
+        fallidos.add(clave)
+        return False
+
+    return reparto if ubicar(0) else None
+
+
+def empaquetar(escenario: Escenario) -> list[list[int]]:
+    """El mayor número de pedidos que entra en una vuelta de la flota, repartidos por camión
+    (clientes de 1 a n). Solo mira la capacidad: ni ventanas ni jornada.
+
+    Si alguna selección de k pedidos entra en la flota, también entran los k más chicos: se cambia
+    cada pedido de la selección por uno igual o más chico, y ningún camión pasa a llevar más. Así,
+    basta probar los k más chicos con :func:`repartir`, desde la cota de :func:`cuenta_capacidad`
+    hacia abajo, y el primero que entra es el máximo. Empates de cajas: entra el de menor índice.
+    """
+    orden = sorted(range(1, escenario.n + 1), key=lambda c: (escenario.cajas[c - 1], c))
+    for k in range(escenario.n - cuenta_capacidad(escenario).pedidos_minimos_fuera, -1, -1):
+        elegidos = orden[:k]
+        cajas = [escenario.cajas[c - 1] for c in elegidos]
+        reparto = repartir(cajas, escenario.camiones, escenario.capacidad)
+        if reparto is not None:
+            return [sorted(elegidos[i] for i in camion) for camion in reparto]
+    return [[] for _ in range(escenario.camiones)]  # no se llega: con k = 0 siempre hay reparto
+
+
+def rutas_iniciales(
+    escenario: Escenario,
+    matrices: Matrices,
+    *,
+    con_ventanas: bool,
+    costo_fijo_min: float,
+    limite_soluciones: int,
+    limite_segundos: int,
+) -> list[list[int]]:
+    """Rutas (una por camión, clientes de 1 a n) para arrancar la búsqueda en un día que no entra.
+
+    Se toman los pedidos de :func:`empaquetar`, que entran en la flota, y se rutean solos, con las
+    mismas ventanas, jornada y límite de soluciones. Si alguno no llega a tiempo, la búsqueda lo
+    deja fuera; el resto es un plan válido del día completo, con los demás pedidos fuera.
+    """
+    elegidos = sorted(c for camion in empaquetar(escenario) for c in camion)
+    sub, sub_m = recortar(escenario, matrices, elegidos)
+    plan = plan_despues(
+        sub,
+        sub_m,
+        con_ventanas=con_ventanas,
+        costo_fijo_min=costo_fijo_min,
+        limite_soluciones=limite_soluciones,
+        limite_segundos=limite_segundos,
+        disyunciones=True,
+    )
+    rutas = [[elegidos[p - 1] for p in r.paradas] for r in plan.rutas]
+    return rutas + [[] for _ in range(escenario.camiones - len(rutas))]
+
+
 #: Por qué quedó fuera un pedido (ver :func:`causa_fuera`).
 CAUSA_CAPACIDAD = "capacidad"
 CAUSA_VENTANA = "ventana"
@@ -640,28 +787,33 @@ def _cabe_a_tiempo(escenario: Escenario, matrices: Matrices, paradas: Sequence[i
 def causa_fuera(escenario: Escenario, matrices: Matrices, plan: Plan, cliente: int) -> str:
     """Por qué el pedido ``cliente`` quedó fuera de un plan de una vuelta. La regla:
 
-    1. **capacidad**: ningún camión (de los que salen o de los que quedan en el depósito) tiene
-       lugar para sus cajas;
-    2. **ventana**: hay camiones con lugar, pero en ninguno se puede meter en ningún punto de su
-       ruta sin que alguien (él u otro) se atienda fuera de su ventana o el camión vuelva pasada la
-       jornada;
-    3. **búsqueda**: entraba en algún camión, a tiempo; la búsqueda (heurística) no lo encontró.
+    1. **capacidad**: los pedidos que el plan entrega y este no entran juntos en la flota, ni
+       repartiéndolos de nuevo entre los camiones (:func:`repartir`, exacto). Que ningún camión
+       del plan tenga lugar no alcanza: puede ser que otro reparto de las cargas sí le haga lugar;
+    2. **ventana**: entraba en la flota y hay camiones con lugar, pero en ninguno se lo puede meter
+       en ningún punto de su ruta sin que alguien (él u otro) se atienda fuera de su ventana o el
+       camión vuelva pasada la jornada;
+    3. **búsqueda**: entraba en la flota y, o había un camión con lugar que llegaba a tiempo, o
+       hacía falta reacomodar las cargas para hacerle lugar. La búsqueda (heurística) no lo ubicó.
 
-    Las ventanas son las del ``escenario`` con que se resolvió el plan.
+    Si un plan deja fuera exactamente lo mínimo de :func:`empaquetar`, todos sus pedidos fuera son
+    por capacidad o por ventana; si deja fuera más, alguno es por búsqueda. Las ventanas son las
+    del ``escenario`` con que se resolvió el plan.
     """
     if any(r.vuelta > 1 for r in plan.rutas):
         raise ValueError("La regla de causas es para planes de una vuelta.")
     cajas = escenario.cajas[cliente - 1]
+    entregados = [escenario.cajas[p - 1] for p in plan.visitas()]
+    if repartir([*entregados, cajas], escenario.camiones, escenario.capacidad) is None:
+        return CAUSA_CAPACIDAD
     rutas = [list(r.paradas) for r in plan.rutas]
     rutas += [[] for _ in range(escenario.camiones - len(rutas))]
     con_lugar = [r for r in rutas if sum(escenario.cajas[p - 1] for p in r) + cajas <= escenario.capacidad]
-    if not con_lugar:
-        return CAUSA_CAPACIDAD
     for ruta in con_lugar:
         for posicion in range(len(ruta) + 1):
             if _cabe_a_tiempo(escenario, matrices, [*ruta[:posicion], cliente, *ruta[posicion:]]):
                 return CAUSA_BUSQUEDA
-    return CAUSA_VENTANA
+    return CAUSA_VENTANA if con_lugar else CAUSA_BUSQUEDA
 
 
 def ahorro(antes: Plan, despues: Plan) -> dict[str, float]:

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import itertools
 import math
+import random
+from collections.abc import Sequence
 from dataclasses import replace
 
 import pytest
@@ -17,16 +19,19 @@ from ruteo.costos import PRECIOS, costo_plan, entregas
 from ruteo.demanda import Dia, Opcion, correr_demanda, dia_normal, opciones_de_recuperacion, recomendar
 from ruteo.escenario import Escenario, Matrices, calcular_matrices, recortar, simular_escenario
 from ruteo.planes import (
+    CAUSA_BUSQUEDA,
     CAUSA_CAPACIDAD,
     CAUSA_VENTANA,
     Plan,
     causa_fuera,
     cuenta_capacidad,
+    empaquetar,
     evaluar,
     evaluar_vueltas,
     plan_antes,
     plan_antes_con_recarga,
     plan_despues,
+    repartir,
     rutas_antes,
 )
 from ruteo.red import Red
@@ -178,14 +183,110 @@ def test_cuenta_de_capacidad() -> None:
     assert cuenta_capacidad(base, vueltas=2).alcanza
 
 
-def test_causa_por_capacidad(alta: tuple[Escenario, Matrices], una_vuelta: Plan) -> None:
+# --------------------------------------------------------------------------- #
+# Empaquetado: el mínimo de pedidos fuera, contra la fuerza bruta
+# --------------------------------------------------------------------------- #
+
+
+def _max_entregables(cajas: Sequence[int], camiones: int, capacidad: int) -> int:
+    """Fuerza bruta: cada pedido fuera (0) o en uno de los camiones; el mayor número que entra."""
+    mejor = 0
+    for destino in itertools.product(range(camiones + 1), repeat=len(cajas)):
+        cargas = [0] * (camiones + 1)
+        for q, k in zip(cajas, destino, strict=True):
+            cargas[k] += q
+        if all(c <= capacidad for c in cargas[1:]):
+            mejor = max(mejor, sum(1 for k in destino if k))
+    return mejor
+
+
+def _sin_horario(cajas: Sequence[int], camiones: int, capacidad: int, base: Escenario) -> Escenario:
+    """``base`` con otras cajas, otra flota y todos los clientes sin horario."""
+    n = len(cajas)
+    return replace(
+        base,
+        clientes=base.clientes[:n],
+        cajas=tuple(cajas),
+        ventanas=((0, base.jornada_min),) * n,
+        camiones=camiones,
+        capacidad=capacidad,
+    )
+
+
+def test_repartir_resuelve_lo_que_el_mas_grande_primero_no() -> None:
+    # De mayor a menor, 5 + 4 y 4 + 3 + 2 dejan el último 2 sin lugar; 5 + 3 + 2 y 4 + 4 + 2 entran.
+    cajas = [5, 4, 4, 3, 2, 2]
+    reparto = repartir(cajas, 2, 10)
+    assert reparto is not None
+    assert sorted(i for camion in reparto for i in camion) == list(range(len(cajas)))
+    assert all(sum(cajas[i] for i in camion) <= 10 for camion in reparto)
+    # Suman 18 para 20 de capacidad, pero dos de 6 no entran juntos en un camión de 10.
+    assert repartir([6, 6, 6], 2, 10) is None
+
+
+def test_repartir_y_empaquetar_son_exactos(escenario: Escenario) -> None:
+    sorteo = random.Random(20261129)
+    for _ in range(40):
+        n, camiones, capacidad = sorteo.randint(3, 7), sorteo.randint(1, 3), sorteo.randint(8, 20)
+        cajas = [sorteo.randint(2, 12) for _ in range(n)]
+        maximo = _max_entregables(cajas, camiones, capacidad)
+        assert (repartir(cajas, camiones, capacidad) is not None) == (maximo == n)
+        empaque = empaquetar(_sin_horario(cajas, camiones, capacidad, escenario))
+        assert len(empaque) == camiones
+        assert all(sum(cajas[c - 1] for c in camion) <= capacidad for camion in empaque)
+        assert sum(len(c) for c in empaque) == maximo
+
+
+@pytest.fixture(scope="module")
+def cuatro_grandes(escenario: Escenario, matrices: Matrices) -> tuple[Escenario, Matrices]:
+    """Cuatro pedidos de 16 cajas y dos de 3, sin horario, para 2 camiones de 30. La cuenta dice que
+    basta sacar uno (70 cajas para 60), pero dos de 16 no entran juntos en un camión: van dos fuera."""
+    chico = _sin_horario((16, 3, 16, 16, 3, 16), 2, 30, escenario)
+    return recortar(chico, matrices, list(range(1, chico.n + 1)))
+
+
+@pytest.mark.parametrize("con_ventanas", [False, True])
+def test_disyunciones_dejan_fuera_el_minimo_exacto(
+    cuatro_grandes: tuple[Escenario, Matrices], con_ventanas: bool
+) -> None:
+    escenario, matrices = cuatro_grandes
+    minimo = escenario.n - _max_entregables(escenario.cajas, escenario.camiones, escenario.capacidad)
+    assert minimo == 2 > cuenta_capacidad(escenario).pedidos_minimos_fuera
+    plan = plan_despues(
+        escenario, matrices, con_ventanas=con_ventanas, disyunciones=True, limite_soluciones=LIMITE
+    )
+    verificar(plan, escenario, vueltas_max=1)
+    assert len(plan.fuera) == minimo
+    assert plan.solver["primera_solucion"] == "empaquetado de capacidad"
+    assert {causa_fuera(escenario, matrices, plan, c) for c in plan.fuera} == {CAUSA_CAPACIDAD}
+
+
+def test_sin_solucion_deja_fuera_lo_minimo_todo_por_capacidad(
+    alta: tuple[Escenario, Matrices], una_vuelta: Plan
+) -> None:
     escenario, matrices = alta
+    assert len(una_vuelta.fuera) == escenario.n - sum(len(c) for c in empaquetar(escenario))
+    # Con lo mínimo fuera, cualquiera de ellos sumado al plan es un pedido más de los que entran.
     for cliente in una_vuelta.fuera:
-        causa = causa_fuera(escenario, matrices, una_vuelta, cliente)
-        assert causa in (CAUSA_CAPACIDAD, CAUSA_VENTANA)
-        if causa == CAUSA_CAPACIDAD:  # la regla, a mano: ningún camión tiene lugar
-            cargas = [r.carga for r in una_vuelta.rutas] + [0] * (escenario.camiones - una_vuelta.camiones)
-            assert all(c + escenario.cajas[cliente - 1] > escenario.capacidad for c in cargas)
+        assert causa_fuera(escenario, matrices, una_vuelta, cliente) == CAUSA_CAPACIDAD
+
+
+def test_causa_por_busqueda(escenario: Escenario, matrices: Matrices) -> None:
+    # Un plan factible al que se le saca un pedido: entraba, a tiempo, donde estaba.
+    plan = plan_despues(escenario, matrices, con_ventanas=True, limite_soluciones=LIMITE)
+    sacado = plan.rutas[0].paradas[0]
+    rutas = [[p for p in r.paradas if p != sacado] for r in plan.rutas]
+    incompleto = evaluar(escenario, matrices, rutas, "uno de menos", con_ventanas=True, fuera=(sacado,))
+    assert causa_fuera(escenario, matrices, incompleto, sacado) == CAUSA_BUSQUEDA
+
+
+def test_causa_por_busqueda_cuando_hay_que_reacomodar(escenario: Escenario, matrices: Matrices) -> None:
+    # Dos camiones de 10 con 5 + 2 cada uno: el pedido de 4 no entra en ninguno (7 + 4 > 10), pero
+    # reacomodando, 5 + 5 y 2 + 2 + 4, entran todos. No es capacidad: la búsqueda no lo ubicó.
+    chico = _sin_horario((5, 2, 5, 2, 4), 2, 10, escenario)
+    plan = evaluar(chico, matrices, [[1, 2], [3, 4]], "sin reacomodar", fuera=(5,))
+    assert all(r.carga + 4 > chico.capacidad for r in plan.rutas)
+    assert causa_fuera(chico, matrices, plan, 5) == CAUSA_BUSQUEDA
 
 
 def test_causa_por_ventana(escenario: Escenario, matrices: Matrices) -> None:

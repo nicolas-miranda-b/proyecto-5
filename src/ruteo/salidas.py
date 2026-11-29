@@ -303,9 +303,9 @@ def comparacion(ruteo: Ruteo) -> dict[str, Any]:
 
 #: Qué quiere decir cada causa de un pedido fuera (ver ``planes.causa_fuera``).
 EXPLICACION_CAUSA = {
-    "capacidad": "ningún camión tiene lugar para sus cajas",
+    "capacidad": "con los pedidos del plan no entra en la flota, se repartan como se repartan",
     "ventana": "los camiones con lugar no llegan dentro de su horario",
-    "búsqueda": "entraba a tiempo en un camión; la búsqueda no lo ubicó",
+    "búsqueda": "entraba en la flota (a tiempo, o reacomodando las cargas); la búsqueda no lo ubicó",
 }
 
 
