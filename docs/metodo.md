@@ -38,8 +38,8 @@ s(i) = ⌊ (atan2(lat_i − lat_c, lon_i − lon_c) + π) / 2π · K ⌋ mod K
 donde `c` es la plaza 24 de Septiembre. Dentro de cada sector, el chofer sale del depósito y va
 siempre al cliente pendiente con menor `t` desde donde está (empate: menor índice). Este plan **no
 mira la capacidad**: si `Σ q_i > Q` en un sector, el plan se marca con sobrecarga y se informan las
-cajas de más. Es una cota optimista del plan de hoy: en la práctica, ese camión necesita una segunda
-vuelta.
+cajas de más. En costo, eso favorece al plan de hoy: no paga la segunda vuelta que ese camión
+necesitaría en la práctica (las entregas que no entran sí se descuentan, § 4.1).
 
 ## 3. Plan «después»: CVRP
 
@@ -193,10 +193,35 @@ s.a.  Σ_k Σ_j x_ijk + z_i = 1                ∀ i ∈ V
 ```
 
 `P` = diez jornadas (4.800 minutos equivalentes) más el costo fijo de un camión. Sacar un pedido
-ahorra, como mucho, la ruta entera de su camión (menos de una jornada): con esa penalidad el solver
-solo deja fuera lo que no entra, y entre dos planes prefiere el que deja **menos pedidos** fuera. La
-penalidad es la misma para todos (un cliente es un cliente), así que deja fuera los grandes antes
-que los chicos.
+ahorra, como mucho, la ruta entera de su camión (menos de una jornada): con esa penalidad, entre dos
+planes el objetivo prefiere siempre el que deja **menos pedidos** fuera. La penalidad es la misma
+para todos (un cliente es un cliente), así que conviene dejar fuera los grandes antes que los chicos.
+
+Que el objetivo lo prefiera no quiere decir que la búsqueda lo encuentre. Arrancando de
+`PATH_CHEAPEST_ARC`, que llena los camiones en el orden en que encuentra los arcos, el día de 100
+pedidos con 1.000 soluciones dejaba fuera 18, y con 5.000 también: para meter un pedido más hay que
+reacomodar las cargas de varios camiones a la vez, y la búsqueda local cambia pocos pedidos por paso. Por eso, con disyunciones, sin recargas y un día que no entra en una vuelta (§ 6.2), la búsqueda
+arranca de un **empaquetado**:
+
+1. **Reparto exacto** (`repartir`): si unas cajas entran en `K` camiones de `Q`. Primero la cuenta
+   (`Σ q_i > K·Q`: no entran); después, el más grande primero en el primer camión con lugar (*first
+   fit decreasing*), que casi siempre alcanza; si no, una búsqueda exhaustiva de mayor a menor que no
+   prueba dos camiones con la misma carga, recuerda los estados que ya fallaron y corta cuando el
+   lugar útil que queda no alcanza para lo que falta. Solo enteros: el mismo resultado en cualquier
+   máquina.
+2. **El mayor número de pedidos que entra** (`empaquetar`): si una selección de `k` pedidos entra,
+   también entran los `k` más chicos (se cambia cada uno por uno igual o más chico, y ningún camión
+   pasa a llevar más). Basta probar los `k` más chicos, desde la cota de la cuenta de capacidad hacia
+   abajo; el primero que entra es el máximo. Empates de cajas: entra el de menor índice.
+3. **Rutas iniciales** (`rutas_iniciales`): esos pedidos se rutean solos, con las mismas ventanas,
+   jornada y límite de soluciones. Si alguno no llegara a tiempo, quedaría fuera.
+4. **Búsqueda desde ahí**: `ReadAssignmentFromRoutes` y `SolveFromAssignmentWithParameters`. La
+   búsqueda guarda la mejor solución que encuentra, así que nunca termina en un plan peor que aquel
+   del que arranca; como cada pedido fuera cuesta más que cualquier ruta, no deja fuera más pedidos
+   que el empaquetado. Sí puede cambiar **cuáles**, si así las rutas son más cortas.
+
+En el día publicado, el empaquetado alcanza la cota de la cuenta: entran 84 de 100, los 84 se rutean
+dentro de sus ventanas y el plan deja fuera 16 pedidos (183 cajas), el mínimo posible.
 
 Sin disyunciones, un día sin solución no devuelve nada; además, la búsqueda de una primera solución
 puede seguir hasta el límite de tiempo (900 s): con el día de 100 pedidos en una vuelta, se lo
@@ -209,17 +234,26 @@ sin disyunciones con 5.000 soluciones, y las pruebas lo comprueban en escenarios
 `causa_fuera` clasifica cada pedido fuera de un plan de una vuelta con una regla que se verifica a
 mano:
 
-1. **capacidad**: ningún camión, de los que salen o de los que quedan en el depósito, tiene lugar
-   para sus cajas (`carga_k + q_i > Q` para todo `k`);
-2. **ventana**: hay camiones con lugar, pero en ninguno se lo puede meter, en ninguna posición de su
-   ruta, sin que alguien (él u otro) se atienda fuera de su ventana o el camión vuelva pasadas las
-   16:00 (saliendo a las 08:00 y esperando si llega antes);
-3. **búsqueda**: entraba a tiempo en algún camión y la búsqueda, heurística, no lo encontró. En los
+1. **capacidad**: los pedidos que el plan entrega y este no entran juntos en los `K` camiones, se
+   repartan como se repartan (`repartir`, § 6.1). No alcanza con que ningún camión del plan tenga
+   lugar (`carga_k + q_i > Q` para todo `k`): puede ser que otro reparto de las cargas sí le haga
+   lugar, y entonces no es capacidad;
+2. **ventana**: entraba en la flota y hay camiones con lugar, pero en ninguno se lo puede meter, en
+   ninguna posición de su ruta, sin que alguien (él u otro) se atienda fuera de su ventana o el camión
+   vuelva pasadas las 16:00 (saliendo a las 08:00 y esperando si llega antes);
+3. **búsqueda**: entraba en la flota y, o había un camión con lugar que llegaba a tiempo, o hacía
+   falta reacomodar las cargas para hacerle lugar; la búsqueda, heurística, no lo ubicó. En los
    escenarios publicados no aparece; si apareciera, se informa igual.
+
+Si un plan deja fuera exactamente el mínimo del empaquetado, cada pedido fuera es por capacidad o
+por ventana: sumarlo al plan sería entregar un pedido más de los que entran. Si deja fuera más, al
+menos uno es por búsqueda.
 
 La **cuenta de capacidad** es la cota que no necesita solver: `faltan = max(0, Σ q_i − K·Q·v)` cajas
 con `v` vueltas por camión, que son al menos tantos pedidos como hagan falta para sumarlas sacando
-primero los más grandes. Ningún plan deja fuera menos, tenga las ventanas que tenga.
+primero los más grandes. Ningún plan deja fuera menos, tenga las ventanas que tenga. El empaquetado
+puede quedar por encima de la cota, porque las cajas no se parten (cuatro pedidos de 16 en dos
+camiones de 30: la cuenta pide sacar uno y hay que sacar dos); en el día publicado la alcanza.
 
 ### 6.3 Segunda vuelta: nodos de recarga
 
@@ -248,7 +282,10 @@ más tarde si así no atrasa a nadie.
 En un día que no entra en una vuelta, el plan de hoy se ejecuta así (`plan_antes_con_recarga`): las
 mismas zonas fijas; dentro de su zona, el chofer va al cliente pendiente más cercano; si su pedido ya
 no entra en lo que le queda, vuelve al depósito, carga (30 minutos) y sigue con la misma regla desde
-ahí. No tiene límite de jornada: lo que pasa de las 16:00 son horas extra.
+ahí. No tiene límite de jornada (lo que pasa de las 16:00 son horas extra) ni de vueltas: si su zona
+no entra en dos, hace una tercera. El día de demanda alta le pasa a un camión, cuya zona suma 197
+cajas para 180 en dos vueltas. Ese margen favorece al plan manual frente al optimizado, que hace a
+lo sumo dos.
 
 ### 6.5 Los tres días
 
@@ -294,26 +331,32 @@ referencia):
 
 | Modelo (día de 100 pedidos) | 1.000: objetivo · km · fuera · s | 2.000 | 5.000 |
 |---|---|---|---|
-| Dos vueltas (demanda alta; salida «segunda vuelta») | 1.273,5 · 252,2 · 0 · 9 | 1.271,5 · 248,2 · 0 · 22 | 1.271,5 · 248,2 · 0 · 67 |
-| Una vuelta con disyunciones (sin solución) | 921,7 · 177,0 · 18 · 13 | 921,4 · 178,4 · 18 · 27 | 907,0 · 173,2 · 18 · 77 |
-| Con 3 camiones de alquiler | 1.176,1 · 242,9 · 0 · 13 | 1.153,6 · 233,1 · 0 · 27 | 1.151,0 · 232,5 · 0 · 68 |
-| Ventanas abiertas | 881,2 · 164,1 · 19 · 12 | 902,5 · 171,8 · 18 · 25 | 899,0 · 167,8 · 18 · 68 |
-| **Todo el día de demanda** (con los postergados) | **58 s** | 113 s | 295 s |
+| Dos vueltas (demanda alta; salida «segunda vuelta») | 1.273,5 · 252,2 · 0 · 5 | 1.271,5 · 248,2 · 0 · 13 | 1.271,5 · 248,2 · 0 · 40 |
+| Una vuelta con disyunciones (sin solución) | 981,1 · 202,7 · 16 · 14 | 967,0 · 197,0 · 16 · 31 | 961,5 · 191,9 · 16 · 79 |
+| Con 3 camiones de alquiler | 1.176,1 · 242,9 · 0 · 7 | 1.153,6 · 233,1 · 0 · 15 | 1.151,0 · 232,5 · 0 · 39 |
+| Ventanas abiertas | 952,2 · 188,5 · 16 · 16 | 952,6 · 188,7 · 16 · 31 | 948,3 · 187,4 · 16 · 75 |
+| **Todo el día de demanda** (con los postergados) | **47 s** | 95 s | 240 s |
+
+Los dos modelos de una vuelta que no entran incluyen el empaquetado y el ruteo de sus 84 pedidos
+(§ 6.1), con el mismo límite. Por eso, con más soluciones el objetivo no siempre baja: cambia también
+el plan del que arranca la búsqueda (las ventanas abiertas suben 0,4 minutos de 1.000 a 2.000).
 
 | Costo de cada salida (Bs por día) | 1.000 (el usado) | 2.000 | 5.000 |
 |---|---:|---:|---:|
-| Segunda vuelta (recomendada en los tres) | 1.847 | 1.829 | 1.829 |
-| Alquilar 3 camiones | 3.542 | 3.489 | 3.485 |
-| Pasar 18 pedidos al día siguiente | 1.919 | 1.939 | 1.862 |
-| Ensanchar ventanas (no recupera) | (1.239) | (1.282) | (1.265) |
+| Segunda vuelta (recomendada en los tres) | 1.847 | 1.830 | 1.830 |
+| Alquilar 3 camiones | 3.541 | 3.489 | 3.485 |
+| Pasar 16 pedidos al día siguiente | 1.920 | 1.868 | 1.881 |
+| Ensanchar ventanas (no recupera) | (1.380) | (1.381) | (1.373) |
 
-Con 1.000 soluciones la segunda vuelta queda 1 % por encima de su valor con 2.000 o 5.000 (Bs 18
-por día), el día sin solución deja fuera los mismos 18 pedidos en número y la recomendación no
-cambia. Lo que más se mueve es postergar, porque cambian qué pedidos quedan fuera y sus rutas del día
-siguiente: con 5.000 queda Bs 33 por encima de la segunda vuelta, y no cumple en ningún caso. Con las
-ventanas abiertas, 1.000 soluciones dejan fuera un pedido más que el mínimo (19 en lugar de 18):
-sigue sin recuperar, que es lo que importa de esa salida. Ir a 5.000 multiplicaría por cinco el
-tiempo de `make reproducir` sin cambiar ninguna conclusión.
+Con 1.000 soluciones la segunda vuelta queda 1 % por encima de su valor con 2.000 o 5.000 (Bs 17
+por día), el día sin solución deja fuera 16 pedidos con cualquier límite (el mínimo: el empaquetado
+no depende del límite) y la recomendación no cambia. Lo que más se mueve es postergar, porque cambian
+qué pedidos quedan fuera y sus rutas del día siguiente: queda entre Bs 38 y Bs 73 por encima de la
+segunda vuelta, y no cumple en ningún caso. Ir a 5.000 multiplicaría por cinco el tiempo de
+`make reproducir` sin cambiar ninguna conclusión.
+
+Antes de arrancar del empaquetado, la búsqueda dejaba fuera 18 pedidos en una vuelta con los tres
+límites, y 19 con las ventanas abiertas y 1.000 soluciones: con la capacidad sola entran 84.
 
 ## 7. Detector de consumo anómalo
 

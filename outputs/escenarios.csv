@@ -4,4 +4,4 @@ normal,una vuelta por camión,optimizado,después (CVRP con ventanas),64,430,64,
 demanda_alta,hasta dos vueltas por camión,manual,"antes (zonas fijas, con recarga)",100,722,100,76,76.0,24,0,0,321.3,21.8,24.8,0.0,6,12,0,0,57.8,1190,1068,0,2258,1
 demanda_alta,hasta dos vueltas por camión,optimizado,"después (CVRP con ventanas, hasta 2 vueltas)",100,722,100,100,100.0,0,0,0,252.2,19.7,21.2,0.0,6,9,0,0,45.4,934,913,0,1847,1
 sin_solucion,una vuelta por camión,manual,"antes (zonas fijas, evaluado con ventanas)",100,722,73,63,63.0,10,0,27,254.9,19.8,19.8,0.0,6,6,0,184,45.9,944,852,0,1796,0
-sin_solucion,una vuelta por camión,optimizado,después (CVRP con ventanas y disyunciones),100,722,82,82,82.0,0,18,0,177.0,15.3,15.3,0.0,6,6,0,0,31.9,655,660,0,1315,0
+sin_solucion,una vuelta por camión,optimizado,después (CVRP con ventanas y disyunciones),100,722,84,84,84.0,0,16,0,202.7,16.3,16.3,0.0,6,6,0,0,36.5,751,703,0,1454,0

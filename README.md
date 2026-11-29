@@ -7,12 +7,14 @@
 > six trucks with OR-Tools (capacitated VRP with time windows) instead of fixed zones cuts **22 % of
 > the kilometres (25 % without time windows), one truck and Bs 242 a day (17 %)** in diesel and crew
 > hours, with every customer served inside their time window. On a peak day with 100 orders (722 boxes for 540 of fleet
-> capacity per trip) there is **no feasible one-trip plan**: a model with disjunctions says exactly
-> which 18 orders do not fit and why (all of them for capacity). Of four ways out, the cheapest one
-> that still serves everyone today and on time is a **planned second trip with the same fleet (Bs
-> 1,847 a day)**, against Bs 3,541 for renting the three trucks it would take; postponing 18 orders
-> costs more and serves only 82 % on time, and widening time windows cannot fix a lack of boxes. A
-> second module flags abnormal diesel use per truck with a robust z-score. Depot, customers, loads,
+> capacity per trip) there is **no feasible one-trip plan**: a model with disjunctions, started from
+> an exact packing of the boxes, leaves out 16 orders, the fewest any plan can, all of them for
+> capacity. Of four ways out, the cheapest one that still serves everyone today and on time is a
+> **planned second trip with the same fleet (Bs 1,847 a day)**, against Bs 3,541 for renting the
+> three trucks it would take; postponing 16 orders costs more (Bs 1,920) and serves only 84 % on
+> time, and widening time windows cannot fix a lack of boxes. The second trip is cheap here because
+> the simulated routes are short; with longer ones it would mean overtime. A separate module flags
+> abnormal diesel use per truck with a robust z-score. Depot, customers, loads,
 > fleet, fuel data and crew and rental costs are **simulated or assumed** and labelled as such; only
 > the road network and the diesel price are real. Everything is deterministic and reproducible with
 > `make reproducir`.
@@ -47,12 +49,17 @@ deja 5 pedidos sin entregar a tiempo.
 
 **El día que no alcanza: una segunda vuelta planificada, con la flota propia.** Con 100 pedidos
 (722 cajas) y 540 cajas de capacidad en una vuelta, no hay plan de una vuelta que lo entregue todo:
-faltan 182 cajas y quedan fuera 18 pedidos. Que 3 de los 6 camiones vuelvan a cargar y salgan otra
-vez entrega los 100 a tiempo, sin horas extra, por Bs 1.847: Bs 18,5 por pedido, algo menos que
-los Bs 19,1 de un día normal.
+faltan 182 cajas y quedan fuera, como mínimo, 16 pedidos. Que 3 de los 6 camiones vuelvan a cargar y
+salgan otra vez entrega los 100 a tiempo, sin horas extra, por Bs 1.847: Bs 18,5 por pedido, algo
+menos que los Bs 19,1 de un día normal.
 Alquilar cuesta casi el doble, porque un camión no alcanza (hacen falta tres); postergar cuesta más y
-deja 18 clientes para mañana; ensanchar horarios no sirve, porque lo que falta son cajas, no horas.
-Planificada a mano, la segunda vuelta cuesta Bs 411 más y entrega 24 pedidos tarde.
+deja 16 clientes para mañana; ensanchar horarios no sirve, porque lo que falta son cajas, no horas.
+Planificada a mano, la segunda vuelta cuesta Bs 411 más, entrega 24 pedidos tarde y un camión
+necesita una tercera vuelta.
+
+La segunda vuelta sale barata porque las vueltas de este día simulado son cortas, de una hora y
+media a tres, y el último camión vuelve a las 13:22 con la jornada hasta las 16:00. Con rutas más largas, la
+segunda vuelta pasaría a horas extra y la cuenta podría cambiar: con datos reales, se mide.
 
 **Combustible: revisar cada día las alertas del detector.** Marca 9 de 11 faltantes simulados el
 mismo día y el ralentí desde su primer día, con 4 falsas alarmas en 1.064 días-camión.
@@ -64,20 +71,20 @@ Un día de reparto, en bolivianos por día. Flota: 6 camiones de 90 cajas.
 |---|---|---:|---:|---:|---:|---:|---|
 | Día normal (64 pedidos, una vuelta por camión) | Manual | 1.464 | 59 de 64 (92 %) | 226,5 | 14,6 | 6 (6) | 19 cajas de más; 3 pedidos no entran en el camión; 2 fuera de su ventana |
 |  | Optimizado | 1.222 | 64 de 64 (100 %) | 176,2 | 13,3 | 5 (5) | nada |
-| Demanda alta (100 pedidos, hasta dos vueltas por camión) | Manual | 2.258 | 76 de 100 (76 %) | 321,3 | 21,8 | 6 (12) | 24 fuera de su ventana; 6 vueltas de recarga |
+| Demanda alta (100 pedidos, hasta dos vueltas por camión) | Manual | 2.258 | 76 de 100 (76 %) | 321,3 | 21,8 | 6 (12) | 24 fuera de su ventana; 6 vueltas de recarga; 1 camión necesita 3 vueltas |
 |  | Optimizado | 1.847 | 100 de 100 (100 %) | 252,2 | 19,7 | 6 (9) | nada |
 | Sin solución (100 pedidos, una vuelta por camión) | Manual | 1.796 | 63 de 100 (63 %) | 254,9 | 19,8 | 6 (6) | 184 cajas de más; 27 pedidos no entran en el camión; 10 fuera de su ventana |
-|  | Optimizado | 1.315 | 82 de 100 (82 %) | 177,0 | 15,3 | 6 (6) | 18 pedidos fuera del plan |
+|  | Optimizado | 1.454 | 84 de 100 (84 %) | 202,7 | 16,3 | 6 (6) | 16 pedidos fuera del plan |
 
-- **Día normal:** el optimizado cuesta Bs 242 menos por día (17 %), entrega los 64 pedidos a tiempo y deja 1 camión en el depósito. Sin ventanas, el ahorro en distancia es de 56,7 km (−25,0 %).
-- **Sin solución:** 722 cajas y 540 de capacidad en una vuelta. Faltan 182 cajas: el optimizado deja fuera 18 pedidos, todos por capacidad.
+- **Día normal:** el optimizado cuesta Bs 242 menos por día (17 %), entrega los 64 pedidos a tiempo y deja 1 camión en el depósito: unos Bs 72.600 al año en 300 días de reparto. Recorre 50,3 km menos (−22,2 %); sin ventanas, el ahorro en distancia sería de 56,7 km (−25,0 %).
+- **Sin solución:** 722 cajas y 540 de capacidad en una vuelta. Faltan 182 cajas: el optimizado deja fuera 16 pedidos, todos por capacidad.
 
 | Salida | Costo (Bs/día) | A tiempo | km | Camiones | ¿Cumple? |
 |---|---:|---:|---:|---:|---|
 | **Segunda vuelta de la flota propia** (recomendada) | **1.847** | 100 % | 252,2 | 6 | sí |
 | Alquilar 3 camiones | 3.541 | 100 % | 242,9 | 9 | sí |
-| Pasar 18 pedidos al día siguiente | 1.918 | 82 % | 278,4 | 6 | no: deja pedidos para mañana |
-| Ensanchar las ventanas de los clientes | (1.239) | 63 % | 164,1 | 6 | no recupera |
+| Pasar 16 pedidos al día siguiente | 1.920 | 84 % | 278,6 | 6 | no: deja pedidos para mañana |
+| Ensanchar las ventanas de los clientes | (1.380) | 65 % | 188,5 | 6 | no recupera |
 
 **Recomendada: segunda vuelta de la flota propia**, Bs 1.847 por día, 100 % a tiempo. 3 de 6 camiones vuelven a cargar y salen otra vez; el último vuelve a las 13:22. Alquilar convendría solo si cada camión costara menos de Bs 35 por día (el supuesto es Bs 600).
 <!-- cifras:fin -->
@@ -96,7 +103,8 @@ Un día de reparto, en bolivianos por día. Flota: 6 camiones de 90 cajas.
 3. **Las salidas del día sin solución** (40 s), [`docs/img/recuperacion.png`](docs/img/recuperacion.png):
    de la más barata que cumple a la que no recupera. La azul es la recomendada.
 4. **Las rutas** (30 s), [`docs/img/mapa_rutas.png`](docs/img/mapa_rutas.png): un panel por camión.
-   Arriba, el camión con 19 cajas de más del plan por zonas; abajo, el camión que queda libre.
+   Arriba, el camión con 19 cajas de más del plan por zonas; abajo, el plan recomendado (con
+   ventanas) y el camión que queda libre.
 5. **El combustible** (20 s), [`docs/img/consumo_U-08.png`](docs/img/consumo_U-08.png): el ralentí
    marcado desde su primer día.
 6. **Los límites** (10 s), [más abajo](#límites): qué no está en el modelo.
@@ -141,7 +149,7 @@ Se paga a chofer y ayudante el **tiempo de reparto**: desde que el camión sale 
 | Día normal | 64 pedidos, 430 cajas; ventanas de 08:00 a 11:00 (35 %), de 10:00 a 13:00 (25 %) o libres; de 2 a 12 cajas por pedido | 20261128 |
 | Demanda alta | 100 pedidos (unas 1,6 veces), 722 cajas; mismas proporciones, misma flota. Cada camión puede volver a cargar | 20261128 |
 | Sin solución | El mismo día de demanda alta con la regla de hoy, **una vuelta por camión**: 722 cajas para 540. Se eligió porque se explica con una cuenta | 20261128 |
-| Combustible | 14 camiones, 90 días, 11 faltantes y dos semanas de ralentí inyectados | 20261129 |
+| Combustible | Otra flota, no los 6 camiones del reparto: 14 camiones más grandes (de 30 a 38 l/100 km), 90 días, 11 faltantes y dos semanas de ralentí inyectados | 20261129 |
 
 El depósito está en el Parque Industrial; los clientes son puntos de la red, más probables cerca del
 centro. No hay datos de ninguna empresa ni datos personales en este repositorio.
@@ -167,9 +175,15 @@ o que queda fuera del plan, no cuenta.
 - *Disyunciones*: cada pedido se puede dejar fuera con una penalidad mayor que cualquier ahorro de
   ruta. El solver entrega todo lo que entra y declara el resto fuera, en lugar de no devolver nada.
   En un día factible da exactamente el mismo plan que el modelo sin disyunciones.
-- *Por qué quedó fuera*, con una regla verificable: **capacidad** si ningún camión tiene lugar para
-  sus cajas; **ventana** si hay camiones con lugar pero ninguno llega a tiempo, lo pongan donde lo
-  pongan en su ruta.
+- *Lo mínimo fuera*: la penalidad sola no alcanza, porque la búsqueda es heurística y, arrancando
+  como siempre, dejaba fuera 18 pedidos cuando entran 84. Por eso, si el día no entra, arranca de un
+  **empaquetado exacto**: el mayor número de pedidos que entra en la flota (si entran k pedidos
+  cualesquiera, entran los k más chicos). La búsqueda nunca termina en un plan peor que aquel del que
+  arranca.
+- *Por qué quedó fuera*, con una regla verificable: **capacidad** si los pedidos del plan más este no
+  entran en la flota, se repartan como se repartan; **ventana** si hay camiones con lugar pero
+  ninguno llega a tiempo, lo pongan donde lo pongan en su ruta; **búsqueda** si entraba y la búsqueda
+  no lo ubicó.
 - *Segunda vuelta*: un nodo de recarga opcional por camión, en el depósito, donde la carga vuelve a
   cero y el camión tarda 30 minutos.
 - *Salidas*: alquilar los camiones que falten, segunda vuelta, pasar al día siguiente lo que no entra
@@ -187,12 +201,12 @@ mismo.
 El plan de hoy, como regla simple: la ciudad se parte en 6 sectores por ángulo desde la plaza 24 de
 Septiembre y cada chofer visita siempre al cliente pendiente más cercano. No mira la capacidad: el
 día normal, un sector tiene 109 cajas para un camión de 90. El día de demanda alta, el chofer vuelve
-al depósito a cargar cada vez que el próximo pedido ya no le entra.
+al depósito a cargar cada vez que el próximo pedido ya no le entra, sin tope de vueltas: el camión
+cuya zona suma 197 cajas hace tres.
 
-Es una línea base **optimista para el optimizador**: un despachador con experiencia lo hace mejor que
-zonas fijas. En pilotos reales de reparto urbano lo esperable es más cerca de **5 % a 12 % menos
-kilómetros** y retirar una ruta de cada 10 a 15; el 25 % de aquí depende de cuán malo sea el plan de
-partida.
+Es una línea base **fácil de superar**: un despachador con experiencia lo hace mejor que zonas fijas.
+Frente a sus planes el ahorro sería menor, y cuánto menor solo lo mide un piloto: el 22 % de aquí
+(25 % sin ventanas) depende de cuán malo sea el plan de partida.
 
 Las cifras del día normal, solo distancia y tiempo:
 
@@ -212,8 +226,9 @@ Con los horarios de los clientes:
 
 Optimizar sin los horarios reales ahorra kilómetros pero incumple cinco veces más entregas que el
 plan de hoy. Con las ventanas en el modelo se cumplen todas y el ahorro sigue siendo de 50,3 km por
-día (−22,2 %) y un camión. En diésel solo, los 56,7 km sin ventanas son 10,2 litros y Bs 210 por
-día, unos Bs 63.000 al año en 300 días de reparto.
+día (−22,2 %) y un camión. En diésel solo, los 50,3 km del plan con ventanas son 9,1 litros y Bs 186
+por día, unos Bs 55.900 al año en 300 días de reparto; con las horas de chofer y ayudante, el ahorro
+es de Bs 242 por día, unos Bs 72.600 al año.
 
 ![Rutas antes y después, un panel por camión](docs/img/mapa_rutas.png)
 
@@ -221,7 +236,7 @@ día, unos Bs 63.000 al año en 300 días de reparto.
 
 ## Validación
 
-Lo comprueban las pruebas (`make check`: 49, en segundos, sobre una grilla de calles chica):
+Lo comprueban las pruebas (`make check`: 55, en segundos, sobre una grilla de calles chica):
 
 - **Cada pedido una vez o declarado fuera**, en el día de demanda alta con una y con dos vueltas.
 - **Capacidad, ventanas y jornada** se respetan en todo lo que se entrega, y cada segunda vuelta
@@ -229,10 +244,15 @@ Lo comprueban las pruebas (`make check`: 49, en segundos, sobre una grilla de ca
 - **Disyunciones en un caso factible**: no dejan nada fuera y dan el mismo plan, con y sin ventanas.
   En el día publicado de 64 pedidos también: mismas rutas y mismo objetivo (se comprobó una vez,
   con 5.000 soluciones).
-- **La cuenta de capacidad**: el día sin solución deja fuera al menos las cajas que faltan
-  (`cajas − camiones × capacidad`) y al menos tantos pedidos como hacen falta para sumarlas. En el
-  publicado, la cuenta da 182 cajas y 16 pedidos; el solver deja fuera 18 pedidos (184 cajas).
-- **Las causas**, a mano: cada pedido «por capacidad» no entra en ningún camión, y un cliente con un
+- **Lo mínimo fuera, contra la fuerza bruta**: el reparto y el empaquetado dan lo mismo que probar
+  todas las asignaciones en 40 casos sorteados, y el plan con disyunciones deja fuera exactamente el
+  mínimo, también en un caso en que la cuenta de capacidad no se alcanza (cuatro pedidos de 16 cajas
+  para camiones de 30). La cuenta es la cota: ningún plan deja fuera menos de las cajas que faltan
+  (`cajas − camiones × capacidad`) ni menos pedidos que los que hacen falta para sumarlas. En el
+  publicado, la cuenta da 182 cajas y 16 pedidos, y el plan deja fuera 16 (183 cajas): ningún plan
+  deja fuera menos.
+- **Las causas**: con lo mínimo fuera, todas salen «por capacidad»; un pedido que entraba en un
+  camión con lugar, o que entraba reacomodando las cargas, sale «por búsqueda»; un cliente con un
   horario al que nadie llega desde el depósito sale «por ventana».
 - **Cada salida de recuperación vuelve factible el plan**: alquiler, segunda vuelta y postergar
   pasan la misma verificación de capacidad, ventanas y jornada. Ensanchar ventanas **no** recupera
@@ -268,8 +288,11 @@ completa está en [`outputs/reporte.md`](outputs/reporte.md) y en `outputs/escen
 
 **Límite de soluciones.** El día normal se corta en 5.000 soluciones: el CVRP ya no mejora y con
 ventanas seguir hasta 20.000 ahorra 2,5 km. Los días de 100 pedidos se cortan en 1.000 para que
-`make reproducir` tarde unos dos minutos; con 5.000 también quedan fuera 18 pedidos, la segunda
-vuelta cuesta 1 % menos (Bs 1.829) y la recomendación no cambia. Las tablas de convergencia están en
+`make reproducir` tarde unos dos minutos; con 5.000 también quedan fuera 16 pedidos, la segunda
+vuelta cuesta 1 % menos (Bs 1.830) y la recomendación no cambia. Postergar queda por encima de la
+segunda vuelta con los tres límites probados, entre Bs 38 y Bs 73 por día; como su costo de mañana
+es una cota alta (rutas propias para los postergados), con rutas compartidas la diferencia podría
+achicarse, pero postergar igual no cumple. Las tablas de convergencia están en
 [`docs/metodo.md`](docs/metodo.md#5-determinismo-y-límite-de-soluciones) (§ 5 y § 6.7).
 
 **Umbral del detector.** Bajar a 3,0 marca un faltante más y dos días más de ralentí, a cambio de 7
@@ -292,11 +315,18 @@ sin marcar.
   cambian el monto, no la recomendación dentro de los rangos probados.
 - **Un día por escenario.** El ahorro y el día que no alcanza cambian con los pedidos; con datos
   reales se mide sobre semanas. Postergar se valoriza con rutas propias al día siguiente (una cota
-  alta): si mañana es un día normal, deja solo 110 cajas libres y los postergados son 184.
-- **Optimizado, no óptimo.** OR-Tools da muy buenas soluciones, sin garantía de óptimo; la causa
-  «búsqueda» existe para el caso en que un pedido entraba y no lo encontró (en lo publicado, no pasa).
-- **Un tipo de camión y un depósito.** Capacidad en cajas, sin peso ni volumen; a lo sumo dos vueltas
-  por camión.
+  alta): si mañana es un día normal, deja solo 110 cajas libres y los postergados son 183.
+- **Rutas cortas.** Las vueltas del día de demanda alta duran de una hora y media a tres, en una
+  jornada de ocho: la segunda vuelta entra casi gratis. Con rutas más largas o una jornada más corta,
+  haría horas extra, y alquilar o postergar podría convenir.
+- **Optimizado, no óptimo.** OR-Tools da muy buenas rutas, sin garantía de óptimo. Cuántos pedidos
+  quedan fuera sí es el mínimo, porque el empaquetado es exacto; la causa «búsqueda» existe para un
+  plan que deja fuera un pedido que entraba (en lo publicado, no pasa).
+- **Un tipo de camión y un depósito.** Capacidad en cajas, sin peso ni volumen; el optimizado hace a
+  lo sumo dos vueltas por camión y el manual, las que necesite.
+- **Dos flotas simuladas.** El reparto usa 6 camiones livianos (18 l/100 km) y el control de
+  combustible, 14 camiones más grandes (de 30 a 38 l/100 km): son dos ejemplos aparte y sus cifras no
+  se suman.
 - **Combustible: solo el consumo del día.** El detector no ve faltantes chicos (menos de ~15 % de un
   día) ni separa un faltante de un día de mucho tráfico o carga. Las anomalías son inyectadas: la
   evaluación mide el método, no un hallazgo.
@@ -389,9 +419,14 @@ data/              red vial de OpenStreetMap y su licencia
 
 ## Para la página: claves nuevas de `ruteo.json`
 
-`export-web` agrega a `ruteo.json` dos claves, `escenarios` y `recuperacion`, y deja las de hoy como
-están (lo comprueba `export-web --comparar`, que informa las claves nuevas sin contarlas como
-error). Todo es número, texto o booleano; no hay nulos.
+`export-web` agrega a `ruteo.json` dos claves, `escenarios` y `recuperacion`, y deja las de hoy con
+la misma estructura (lo comprueba `export-web --comparar`, que informa las claves nuevas sin
+contarlas como error). Todo es número, texto o booleano; no hay nulos.
+
+`despues` es el plan recomendado, el optimizado **con ventanas** (CVRPTW, las rutas de
+`rutas_despues_ventanas.geojson`), y `ahorro` es `antes` menos ese plan: 50,3 km por día (−22,2 %).
+El CVRP sin ventanas, que ahorra 56,7 km (−25,0 %) pero incumple 10 horarios, no se publica en la
+página; sus cifras están en `outputs/comparacion.json`.
 
 ```ts
 type Plan = {

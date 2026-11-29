@@ -1511,183 +1511,187 @@
       "optimizado": {
         "nombre": "después (CVRP con ventanas y disyunciones)",
         "pedidos": 100,
-        "entregados": 82,
-        "a_tiempo": 82,
-        "a_tiempo_pct": 82.0,
+        "entregados": 84,
+        "a_tiempo": 84,
+        "a_tiempo_pct": 84.0,
         "tarde": 0,
-        "fuera": 18,
+        "fuera": 16,
         "sin_lugar": 0,
-        "km": 177.0,
-        "horas": 15.3,
-        "horas_pagadas": 15.3,
+        "km": 202.7,
+        "horas": 16.3,
+        "horas_pagadas": 16.3,
         "horas_extra": 0.0,
         "camiones": 6,
         "vueltas": 6,
         "camiones_alquilados": 0,
         "cajas_de_mas": 0,
-        "litros": 31.9,
-        "diesel_bs": 655,
-        "tripulacion_bs": 660,
+        "litros": 36.5,
+        "diesel_bs": 751,
+        "tripulacion_bs": 703,
         "alquiler_bs": 0,
-        "costo_bs": 1315,
+        "costo_bs": 1454,
         "completo": false,
         "rutas": [
           {
             "camion": 1,
             "vuelta": 1,
             "paradas": [
-              83,
-              37,
-              65,
-              94,
-              77,
-              46,
-              21,
-              53,
-              64,
-              31,
-              34,
-              28,
-              67
+              27,
+              85,
+              39,
+              59,
+              47,
+              60,
+              90,
+              63,
+              11,
+              40,
+              26,
+              16,
+              100,
+              71,
+              93,
+              5
             ],
-            "salida_min": 29.9,
-            "vuelve_min": 198.8,
+            "salida_min": 8.8,
+            "vuelve_min": 199.1,
             "carga": 90,
-            "km": 40.6,
+            "km": 44.8,
             "llegadas_min": [
-              36.7,
-              48.0,
-              56.0,
-              69.0,
-              80.6,
-              91.5,
-              102.7,
+              18.8,
+              28.1,
+              39.2,
+              46.3,
+              55.0,
+              72.8,
+              90.2,
+              99.1,
+              111.2,
               120.0,
-              142.5,
-              154.7,
-              165.3,
-              174.8,
-              186.1
+              128.8,
+              136.7,
+              150.3,
+              159.1,
+              176.9,
+              187.5
             ]
           },
           {
             "camion": 2,
             "vuelta": 1,
             "paradas": [
-              32,
+              67,
+              43,
               84,
+              89,
               96,
-              71,
-              12,
-              51,
-              9,
-              98,
-              7,
-              8,
-              62,
-              50,
-              45,
-              29,
-              99
+              57,
+              54,
+              22,
+              49,
+              6,
+              25,
+              72,
+              4
             ],
-            "salida_min": 76.8,
-            "vuelve_min": 220.1,
+            "salida_min": 38.9,
+            "vuelve_min": 212.9,
             "carga": 90,
-            "km": 18.5,
+            "km": 40.1,
             "llegadas_min": [
-              83.1,
-              91.7,
-              100.7,
-              110.5,
+              44.5,
+              54.2,
+              64.2,
+              72.4,
+              80.3,
+              90.4,
+              100.0,
+              110.2,
               120.0,
-              127.0,
-              136.2,
-              146.0,
-              153.5,
-              161.7,
-              169.5,
-              179.5,
-              189.1,
-              196.1,
-              208.7
+              140.9,
+              160.0,
+              175.9,
+              190.0
             ]
           },
           {
             "camion": 3,
             "vuelta": 1,
             "paradas": [
+              97,
               69,
               10,
               58,
               35,
-              55,
+              37,
+              52,
               30,
-              73,
-              66,
-              33,
-              61,
-              97,
+              94,
+              50,
+              83,
               68,
               1
             ],
-            "salida_min": 59.3,
-            "vuelve_min": 207.0,
+            "salida_min": 114.9,
+            "vuelve_min": 254.5,
             "carga": 90,
-            "km": 29.6,
+            "km": 24.4,
             "llegadas_min": [
-              68.9,
-              77.1,
-              88.6,
-              97.5,
-              111.4,
               120.0,
-              129.4,
-              136.8,
-              147.4,
-              162.5,
-              179.5,
-              188.0,
-              195.3
+              131.4,
+              139.6,
+              151.1,
+              160.0,
+              169.5,
+              178.2,
+              191.5,
+              200.0,
+              213.2,
+              226.3,
+              235.5,
+              242.8
             ]
           },
           {
             "camion": 4,
             "vuelta": 1,
             "paradas": [
-              44,
-              24,
-              42,
-              54,
+              99,
               76,
-              48,
               87,
-              85,
-              59,
-              47,
-              39,
-              27,
-              49,
-              5
+              48,
+              70,
+              79,
+              2,
+              88,
+              36,
+              80,
+              64,
+              9,
+              17,
+              34,
+              28
             ],
             "salida_min": 0.0,
-            "vuelve_min": 148.5,
+            "vuelve_min": 154.0,
             "carga": 90,
-            "km": 26.9,
+            "km": 23.0,
             "llegadas_min": [
-              7.5,
-              18.2,
-              27.0,
-              37.0,
-              47.9,
-              58.7,
-              68.5,
-              76.7,
-              87.9,
-              96.6,
-              105.3,
-              117.4,
-              126.7,
-              136.9
+              4.3,
+              20.8,
+              29.2,
+              39.0,
+              47.8,
+              55.1,
+              64.2,
+              73.0,
+              81.0,
+              90.3,
+              98.9,
+              109.3,
+              117.2,
+              128.4,
+              137.9
             ]
           },
           {
@@ -1695,35 +1699,39 @@
             "vuelta": 1,
             "paradas": [
               3,
-              93,
-              25,
-              6,
-              22,
-              78,
+              61,
+              33,
+              73,
+              66,
+              55,
+              77,
+              46,
+              53,
+              23,
+              92,
               20,
-              57,
-              100,
-              13,
-              89,
-              14
+              44,
+              56
             ],
-            "salida_min": 34.6,
-            "vuelve_min": 187.4,
-            "carga": 90,
-            "km": 33.5,
+            "salida_min": 75.9,
+            "vuelve_min": 269.4,
+            "carga": 89,
+            "km": 51.3,
             "llegadas_min": [
-              39.2,
-              54.0,
-              68.7,
-              87.8,
-              110.7,
+              80.5,
+              104.9,
               120.0,
-              127.1,
-              134.9,
-              143.6,
-              153.4,
-              161.9,
-              173.2
+              130.3,
+              137.7,
+              147.3,
+              159.5,
+              170.4,
+              189.4,
+              205.0,
+              218.3,
+              236.3,
+              247.9,
+              255.9
             ]
           },
           {
@@ -1731,191 +1739,171 @@
             "vuelta": 1,
             "paradas": [
               15,
-              56,
-              70,
-              79,
-              2,
-              88,
-              36,
-              16,
-              26,
-              90,
-              63,
-              40,
-              11,
-              80,
-              95
+              78,
+              12,
+              51,
+              95,
+              98,
+              7,
+              8,
+              62,
+              31,
+              38,
+              45,
+              29
             ],
-            "salida_min": 39.3,
-            "vuelve_min": 199.1,
-            "carga": 88,
-            "km": 27.8,
+            "salida_min": 101.6,
+            "vuelve_min": 230.6,
+            "carga": 90,
+            "km": 19.2,
             "llegadas_min": [
-              41.9,
-              53.0,
-              71.4,
-              78.7,
-              87.7,
-              96.5,
-              104.6,
-              112.1,
+              104.1,
               120.0,
-              129.7,
-              138.6,
-              148.8,
-              157.6,
-              168.1,
-              178.5
+              130.4,
+              137.4,
+              148.6,
+              157.3,
+              164.9,
+              173.0,
+              180.9,
+              189.1,
+              199.2,
+              208.1,
+              215.1
             ]
           }
         ],
         "pedidos_fuera": [
-          4,
-          17,
+          13,
+          14,
           18,
           19,
-          23,
-          38,
+          21,
+          24,
+          32,
           41,
-          43,
-          52,
-          60,
-          72,
+          42,
+          65,
           74,
           75,
           81,
           82,
           86,
-          91,
-          92
+          91
         ]
       },
       "causas_fuera": [
         {
-          "cliente": 4,
-          "cajas": 8,
-          "ventana": "10:00–13:00",
-          "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
-        },
-        {
-          "cliente": 17,
-          "cajas": 11,
+          "cliente": 13,
+          "cajas": 12,
           "ventana": "08:00–16:00",
           "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
+          "explicacion": "con los pedidos del plan no entra en la flota, se repartan como se repartan"
+        },
+        {
+          "cliente": 14,
+          "cajas": 11,
+          "ventana": "10:00–13:00",
+          "causa": "capacidad",
+          "explicacion": "con los pedidos del plan no entra en la flota, se repartan como se repartan"
         },
         {
           "cliente": 18,
           "cajas": 12,
           "ventana": "08:00–16:00",
           "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
+          "explicacion": "con los pedidos del plan no entra en la flota, se repartan como se repartan"
         },
         {
           "cliente": 19,
           "cajas": 11,
           "ventana": "08:00–11:00",
           "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
+          "explicacion": "con los pedidos del plan no entra en la flota, se repartan como se repartan"
         },
         {
-          "cliente": 23,
-          "cajas": 8,
+          "cliente": 21,
+          "cajas": 11,
           "ventana": "08:00–16:00",
           "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
+          "explicacion": "con los pedidos del plan no entra en la flota, se repartan como se repartan"
         },
         {
-          "cliente": 38,
-          "cajas": 11,
-          "ventana": "10:00–13:00",
+          "cliente": 24,
+          "cajas": 12,
+          "ventana": "08:00–16:00",
           "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
+          "explicacion": "con los pedidos del plan no entra en la flota, se repartan como se repartan"
+        },
+        {
+          "cliente": 32,
+          "cajas": 12,
+          "ventana": "08:00–11:00",
+          "causa": "capacidad",
+          "explicacion": "con los pedidos del plan no entra en la flota, se repartan como se repartan"
         },
         {
           "cliente": 41,
           "cajas": 11,
           "ventana": "08:00–16:00",
           "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
+          "explicacion": "con los pedidos del plan no entra en la flota, se repartan como se repartan"
         },
         {
-          "cliente": 43,
-          "cajas": 10,
+          "cliente": 42,
+          "cajas": 12,
           "ventana": "08:00–11:00",
           "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
+          "explicacion": "con los pedidos del plan no entra en la flota, se repartan como se repartan"
         },
         {
-          "cliente": 52,
-          "cajas": 10,
-          "ventana": "08:00–16:00",
-          "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
-        },
-        {
-          "cliente": 60,
-          "cajas": 8,
-          "ventana": "08:00–16:00",
-          "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
-        },
-        {
-          "cliente": 72,
-          "cajas": 7,
+          "cliente": 65,
+          "cajas": 12,
           "ventana": "08:00–11:00",
           "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
+          "explicacion": "con los pedidos del plan no entra en la flota, se repartan como se repartan"
         },
         {
           "cliente": 74,
           "cajas": 12,
           "ventana": "08:00–16:00",
           "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
+          "explicacion": "con los pedidos del plan no entra en la flota, se repartan como se repartan"
         },
         {
           "cliente": 75,
           "cajas": 10,
           "ventana": "10:00–13:00",
           "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
+          "explicacion": "con los pedidos del plan no entra en la flota, se repartan como se repartan"
         },
         {
           "cliente": 81,
           "cajas": 9,
           "ventana": "08:00–16:00",
           "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
+          "explicacion": "con los pedidos del plan no entra en la flota, se repartan como se repartan"
         },
         {
           "cliente": 82,
           "cajas": 12,
           "ventana": "08:00–11:00",
           "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
+          "explicacion": "con los pedidos del plan no entra en la flota, se repartan como se repartan"
         },
         {
           "cliente": 86,
           "cajas": 12,
           "ventana": "10:00–13:00",
           "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
+          "explicacion": "con los pedidos del plan no entra en la flota, se repartan como se repartan"
         },
         {
           "cliente": 91,
           "cajas": 12,
           "ventana": "10:00–13:00",
           "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
-        },
-        {
-          "cliente": 92,
-          "cajas": 10,
-          "ventana": "10:00–13:00",
-          "causa": "capacidad",
-          "explicacion": "ningún camión tiene lugar para sus cajas"
+          "explicacion": "con los pedidos del plan no entra en la flota, se repartan como se repartan"
         }
       ]
     }
@@ -1923,7 +1911,7 @@
   "recuperacion": {
     "escenario": "sin_solucion",
     "faltan_cajas": 182,
-    "pedidos_fuera": 18,
+    "pedidos_fuera": 16,
     "holgura_dia_normal": 110,
     "opciones": [
       {
@@ -2027,40 +2015,40 @@
       },
       {
         "clave": "postergar",
-        "nombre": "Pasar 18 pedidos al día siguiente",
+        "nombre": "Pasar 16 pedidos al día siguiente",
         "factible": true,
         "cumple": false,
         "recomendada": false,
         "camiones": 6,
         "camiones_alquilados": 0,
         "vueltas": 6,
-        "entregados_hoy": 82,
-        "a_tiempo": 82,
-        "a_tiempo_pct": 82.0,
-        "km": 278.4,
+        "entregados_hoy": 84,
+        "a_tiempo": 84,
+        "a_tiempo_pct": 84.0,
+        "km": 278.6,
         "horas": 20.6,
         "horas_pagadas": 20.7,
         "horas_extra": 0.0,
-        "costo_hoy_bs": 1315,
-        "costo_manana_bs": 603,
-        "costo_bs": 1918,
-        "nota": "Los postergados (18 pedidos) suman 184 cajas y se entregan al día siguiente en rutas propias (3 camiones): una cota alta del costo, porque mañana podrían compartir ruta. Pero un día normal deja 110 cajas libres: si mañana es normal, tampoco entran sin otra vuelta.",
+        "costo_hoy_bs": 1454,
+        "costo_manana_bs": 466,
+        "costo_bs": 1920,
+        "nota": "Los postergados (16 pedidos) suman 183 cajas y se entregan al día siguiente en rutas propias (3 camiones): una cota alta del costo, porque mañana podrían compartir ruta. Pero un día normal deja 110 cajas libres: si mañana es normal, tampoco entran sin otra vuelta.",
         "detalle": {
           "postergados": [
             {
-              "cliente": 4,
-              "cajas": 8,
-              "ventana_min": [
-                120,
-                300
-              ]
-            },
-            {
-              "cliente": 17,
-              "cajas": 11,
+              "cliente": 13,
+              "cajas": 12,
               "ventana_min": [
                 0,
                 480
+              ]
+            },
+            {
+              "cliente": 14,
+              "cajas": 11,
+              "ventana_min": [
+                120,
+                300
               ]
             },
             {
@@ -2080,19 +2068,27 @@
               ]
             },
             {
-              "cliente": 23,
-              "cajas": 8,
+              "cliente": 21,
+              "cajas": 11,
               "ventana_min": [
                 0,
                 480
               ]
             },
             {
-              "cliente": 38,
-              "cajas": 11,
+              "cliente": 24,
+              "cajas": 12,
               "ventana_min": [
-                120,
-                300
+                0,
+                480
+              ]
+            },
+            {
+              "cliente": 32,
+              "cajas": 12,
+              "ventana_min": [
+                0,
+                180
               ]
             },
             {
@@ -2104,32 +2100,16 @@
               ]
             },
             {
-              "cliente": 43,
-              "cajas": 10,
+              "cliente": 42,
+              "cajas": 12,
               "ventana_min": [
                 0,
                 180
               ]
             },
             {
-              "cliente": 52,
-              "cajas": 10,
-              "ventana_min": [
-                0,
-                480
-              ]
-            },
-            {
-              "cliente": 60,
-              "cajas": 8,
-              "ventana_min": [
-                0,
-                480
-              ]
-            },
-            {
-              "cliente": 72,
-              "cajas": 7,
+              "cliente": 65,
+              "cajas": 12,
               "ventana_min": [
                 0,
                 180
@@ -2182,64 +2162,56 @@
                 120,
                 300
               ]
-            },
-            {
-              "cliente": 92,
-              "cajas": 10,
-              "ventana_min": [
-                120,
-                300
-              ]
             }
           ],
-          "cajas_postergadas": 184
+          "cajas_postergadas": 183
         },
         "hoy": {
           "nombre": "después (CVRP con ventanas y disyunciones)",
           "pedidos": 100,
-          "entregados": 82,
-          "a_tiempo": 82,
-          "a_tiempo_pct": 82.0,
+          "entregados": 84,
+          "a_tiempo": 84,
+          "a_tiempo_pct": 84.0,
           "tarde": 0,
-          "fuera": 18,
+          "fuera": 16,
           "sin_lugar": 0,
-          "km": 177.0,
-          "horas": 15.3,
-          "horas_pagadas": 15.3,
+          "km": 202.7,
+          "horas": 16.3,
+          "horas_pagadas": 16.3,
           "horas_extra": 0.0,
           "camiones": 6,
           "vueltas": 6,
           "camiones_alquilados": 0,
           "cajas_de_mas": 0,
-          "litros": 31.9,
-          "diesel_bs": 655,
-          "tripulacion_bs": 660,
+          "litros": 36.5,
+          "diesel_bs": 751,
+          "tripulacion_bs": 703,
           "alquiler_bs": 0,
-          "costo_bs": 1315,
+          "costo_bs": 1454,
           "completo": false
         },
         "manana": {
           "nombre": "los postergados, al día siguiente",
-          "pedidos": 18,
-          "entregados": 18,
-          "a_tiempo": 18,
+          "pedidos": 16,
+          "entregados": 16,
+          "a_tiempo": 16,
           "a_tiempo_pct": 100.0,
           "tarde": 0,
           "fuera": 0,
           "sin_lugar": 0,
-          "km": 101.4,
-          "horas": 5.3,
-          "horas_pagadas": 5.3,
+          "km": 75.9,
+          "horas": 4.3,
+          "horas_pagadas": 4.3,
           "horas_extra": 0.0,
           "camiones": 3,
           "vueltas": 3,
           "camiones_alquilados": 0,
           "cajas_de_mas": 0,
-          "litros": 18.3,
-          "diesel_bs": 375,
-          "tripulacion_bs": 228,
+          "litros": 13.7,
+          "diesel_bs": 281,
+          "tripulacion_bs": 185,
           "alquiler_bs": 0,
-          "costo_bs": 603,
+          "costo_bs": 466,
           "completo": true
         }
       },
@@ -2252,65 +2224,62 @@
         "camiones": 6,
         "camiones_alquilados": 0,
         "vueltas": 6,
-        "entregados_hoy": 81,
-        "a_tiempo": 63,
-        "a_tiempo_pct": 63.0,
-        "km": 164.1,
-        "horas": 14.7,
-        "horas_pagadas": 14.7,
+        "entregados_hoy": 84,
+        "a_tiempo": 65,
+        "a_tiempo_pct": 65.0,
+        "km": 188.5,
+        "horas": 15.9,
+        "horas_pagadas": 15.9,
         "horas_extra": 0.0,
-        "costo_hoy_bs": 1239,
+        "costo_hoy_bs": 1380,
         "costo_manana_bs": 0,
-        "costo_bs": 1239,
-        "nota": "Aun con las 63 ventanas restringidas abiertas de 08:00 a 16:00 quedan fuera 19 pedidos (184 cajas), todos por capacidad: el faltante es de cajas, y abrir ventanas no agrega lugar en los camiones.",
+        "costo_bs": 1380,
+        "nota": "Aun con las 63 ventanas restringidas abiertas de 08:00 a 16:00 quedan fuera 16 pedidos (184 cajas), todos por capacidad: el faltante es de cajas, y abrir ventanas no agrega lugar en los camiones.",
         "detalle": {
           "ventanas_abiertas": 63,
-          "fuera": 19,
+          "fuera": 16,
           "cajas_fuera": 184,
           "causas": {
-            "100": "capacidad",
-            "14": "capacidad",
-            "17": "capacidad",
+            "13": "capacidad",
+            "15": "capacidad",
+            "18": "capacidad",
             "19": "capacidad",
             "21": "capacidad",
-            "23": "capacidad",
             "24": "capacidad",
-            "33": "capacidad",
-            "4": "capacidad",
+            "32": "capacidad",
             "41": "capacidad",
             "42": "capacidad",
-            "46": "capacidad",
-            "53": "capacidad",
-            "60": "capacidad",
             "65": "capacidad",
-            "72": "capacidad",
+            "74": "capacidad",
             "75": "capacidad",
+            "81": "capacidad",
             "82": "capacidad",
-            "86": "capacidad"
+            "86": "capacidad",
+            "91": "capacidad"
           }
         },
         "hoy": {
           "nombre": "con todas las ventanas abiertas",
           "pedidos": 100,
-          "entregados": 81,
-          "a_tiempo": 63,
-          "a_tiempo_pct": 63.0,
-          "tarde": 18,
-          "fuera": 19,
+          "entregados": 84,
+          "a_tiempo": 65,
+          "a_tiempo_pct": 65.0,
+          "tarde": 19,
+          "fuera": 16,
           "sin_lugar": 0,
-          "km": 164.1,
-          "horas": 14.7,
-          "horas_pagadas": 14.7,
+          "km": 188.5,
+          "horas": 15.9,
+          "horas_pagadas": 15.9,
           "horas_extra": 0.0,
           "camiones": 6,
           "vueltas": 6,
           "camiones_alquilados": 0,
           "cajas_de_mas": 0,
-          "litros": 29.5,
-          "diesel_bs": 608,
-          "tripulacion_bs": 631,
+          "litros": 33.9,
+          "diesel_bs": 698,
+          "tripulacion_bs": 682,
           "alquiler_bs": 0,
-          "costo_bs": 1239,
+          "costo_bs": 1380,
           "completo": false
         },
         "manana": null
@@ -2322,10 +2291,10 @@
       {
         "variante": "supuestos de base",
         "costo_bs": {
-          "alquiler": 3542,
+          "alquiler": 3541,
           "segunda_vuelta": 1847,
-          "postergar": 1919,
-          "ventanas": 1239
+          "postergar": 1920,
+          "ventanas": 1380
         },
         "recomendada": "segunda_vuelta"
       },
@@ -2333,19 +2302,19 @@
         "variante": "diésel 25 % más caro",
         "costo_bs": {
           "alquiler": 3766,
-          "segunda_vuelta": 2081,
+          "segunda_vuelta": 2080,
           "postergar": 2177,
-          "ventanas": 1391
+          "ventanas": 1554
         },
         "recomendada": "segunda_vuelta"
       },
       {
         "variante": "diésel 25 % más barato",
         "costo_bs": {
-          "alquiler": 3317,
-          "segunda_vuelta": 1614,
-          "postergar": 1661,
-          "ventanas": 1087
+          "alquiler": 3316,
+          "segunda_vuelta": 1613,
+          "postergar": 1662,
+          "ventanas": 1205
         },
         "recomendada": "segunda_vuelta"
       },
@@ -2353,9 +2322,9 @@
         "variante": "tripulación al doble",
         "costo_bs": {
           "alquiler": 4384,
-          "segunda_vuelta": 2760,
-          "postergar": 2807,
-          "ventanas": 1870
+          "segunda_vuelta": 2761,
+          "postergar": 2808,
+          "ventanas": 2062
         },
         "recomendada": "segunda_vuelta"
       },
@@ -2363,29 +2332,29 @@
         "variante": "tripulación a la mitad",
         "costo_bs": {
           "alquiler": 3120,
-          "segunda_vuelta": 1390,
-          "postergar": 1475,
-          "ventanas": 923
+          "segunda_vuelta": 1391,
+          "postergar": 1476,
+          "ventanas": 1039
         },
         "recomendada": "segunda_vuelta"
       },
       {
         "variante": "alquiler a la mitad",
         "costo_bs": {
-          "alquiler": 2642,
+          "alquiler": 2641,
           "segunda_vuelta": 1847,
-          "postergar": 1919,
-          "ventanas": 1239
+          "postergar": 1920,
+          "ventanas": 1380
         },
         "recomendada": "segunda_vuelta"
       },
       {
         "variante": "alquiler gratis",
         "costo_bs": {
-          "alquiler": 1742,
+          "alquiler": 1741,
           "segunda_vuelta": 1847,
-          "postergar": 1919,
-          "ventanas": 1239
+          "postergar": 1920,
+          "ventanas": 1380
         },
         "recomendada": "alquiler"
       }

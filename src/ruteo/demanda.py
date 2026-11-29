@@ -44,7 +44,7 @@ from ruteo.red import Red
 
 #: Soluciones de la búsqueda local en los días de 100 pedidos. Menos que las 5.000 del día normal
 #: para que ``make reproducir`` siga en un par de minutos; la convergencia está en
-#: ``docs/metodo.md`` (seguir hasta 5.000 no cambia qué pedidos quedan fuera ni la recomendación).
+#: ``docs/metodo.md`` (seguir hasta 5.000 no cambia cuántos pedidos quedan fuera ni la recomendación).
 LIMITE_SOLUCIONES_DEMANDA = 1000
 
 #: Las salidas que se comparan, en este orden.
@@ -65,6 +65,13 @@ class Medicion:
     def completo(self) -> bool:
         """Entrega hoy todos los pedidos sin pasar la capacidad de ningún camión."""
         return self.plan.cajas_de_mas == 0 and self.entregas.no_entregados == 0
+
+    @property
+    def costo_bs(self) -> int:
+        """El costo que se publica: la suma del diésel, la tripulación y el alquiler ya redondeados
+        al boliviano, para que cuadre con sus partes en todas las tablas."""
+        c = self.costo
+        return round(c.diesel_bs) + round(c.tripulacion_bs) + round(c.alquiler_bs)
 
     def con_precios(self, precios: Precios) -> Medicion:
         return medir(self.plan, self.escenario, self.camiones_propios, precios)
@@ -118,6 +125,11 @@ class Opcion:
     @property
     def costo(self) -> Costo:
         return self.hoy.costo if self.manana is None else self.hoy.costo.mas(self.manana.costo)
+
+    @property
+    def costo_bs(self) -> int:
+        """El costo que se publica: el de hoy más el de mañana, cada uno como en :class:`Medicion`."""
+        return self.hoy.costo_bs + (0 if self.manana is None else self.manana.costo_bs)
 
     @property
     def cumple(self) -> bool:
@@ -180,12 +192,13 @@ def _plural(n: int, singular: str, plural: str) -> str:
 def recomendar(opciones: Sequence[Opcion]) -> str | None:
     """La más barata que cumple; si ninguna cumple, la más barata factible; si no, ninguna.
 
-    Los empates (al boliviano) se resuelven por el orden de :data:`OPCIONES`.
+    Se compara el costo que se publica (:attr:`Opcion.costo_bs`); los empates se resuelven por el
+    orden de :data:`OPCIONES`.
     """
     for criterio in ("cumple", "factible"):
         candidatas = [o for o in opciones if getattr(o, criterio)]
         if candidatas:
-            return min(candidatas, key=lambda o: (round(o.costo.total_bs), OPCIONES.index(o.clave))).clave
+            return min(candidatas, key=lambda o: (o.costo_bs, OPCIONES.index(o.clave))).clave
     return None
 
 
@@ -464,7 +477,7 @@ def sensibilidad(opciones: Sequence[Opcion]) -> list[dict[str, Any]]:
         filas.append(
             {
                 "variante": nombre,
-                "costo_bs": {o.clave: round(o.costo.total_bs) for o in variantes},
+                "costo_bs": {o.clave: o.costo_bs for o in variantes},
                 "recomendada": recomendar(variantes),
             }
         )

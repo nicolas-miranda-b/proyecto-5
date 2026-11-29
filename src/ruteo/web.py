@@ -121,17 +121,27 @@ def escenarios_web(salidas: Path) -> dict[str, Any]:
 
 
 def ruteo_web(salidas: Path) -> dict[str, Any]:
-    """``ruteo.json`` de la página: el plan por zonas contra el optimizado, sin ventanas, y los tres
-    días con las salidas de recuperación."""
+    """``ruteo.json`` de la página: el plan por zonas contra el recomendado, y los tres días con las
+    salidas de recuperación.
+
+    El recomendado es el optimizado **con ventanas** (CVRPTW), y los dos se miden contra las
+    ventanas de los clientes, como en el README. El CVRP sin ventanas no se publica: ahorra más km
+    pero incumple horarios, y no es lo que se recomienda. Solo con ``build --sin-ventanas``, que no
+    resuelve el CVRPTW, se publica el CVRP.
+    """
     comp = _leer_json(salidas / "comparacion.json")
-    sin = comp["sin_ventanas"]
-    ahorro = sin["ahorro"]
+    con = comp["con_ventanas"]
+    if "despues" in con:
+        planes, geo_despues = con, "rutas_despues_ventanas.geojson"
+    else:
+        planes, geo_despues = comp["sin_ventanas"], "rutas_despues.geojson"
+    ahorro = planes["ahorro"]
     return {
         "deposito": comp["escenario"]["deposito"],
         "clientes": [{"lon": c["lon"], "lat": c["lat"], "cajas": c["cajas"]} for c in comp["clientes"]],
         "capacidad": comp["escenario"]["capacidad"],
-        "antes": _plan_web(sin["antes"], _leer_json(salidas / "rutas_antes.geojson")),
-        "despues": _plan_web(sin["despues"], _leer_json(salidas / "rutas_despues.geojson")),
+        "antes": _plan_web(planes["antes"], _leer_json(salidas / "rutas_antes.geojson")),
+        "despues": _plan_web(planes["despues"], _leer_json(salidas / geo_despues)),
         "ahorro": {k: ahorro[k] for k in ("km", "km_pct", "horas", "horas_pct")},
         "red": comp["escenario"]["red"],
         **escenarios_web(salidas),

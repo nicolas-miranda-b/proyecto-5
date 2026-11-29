@@ -303,9 +303,9 @@ def comparacion(ruteo: Ruteo) -> dict[str, Any]:
 
 #: Qué quiere decir cada causa de un pedido fuera (ver ``planes.causa_fuera``).
 EXPLICACION_CAUSA = {
-    "capacidad": "ningún camión tiene lugar para sus cajas",
+    "capacidad": "con los pedidos del plan no entra en la flota, se repartan como se repartan",
     "ventana": "los camiones con lugar no llegan dentro de su horario",
-    "búsqueda": "entraba a tiempo en un camión; la búsqueda no lo ubicó",
+    "búsqueda": "entraba en la flota (a tiempo, o reacomodando las cargas); la búsqueda no lo ubicó",
 }
 
 
@@ -328,7 +328,7 @@ def ventana_texto(ventana: Sequence[int]) -> str:
 
 
 def medicion_a_dict(m: dm.Medicion, *, con_rutas: bool = True) -> dict[str, Any]:
-    """Un plan medido. ``costo_bs`` es la suma de sus partes ya redondeadas, para que cuadre."""
+    """Un plan medido. ``costo_bs`` es la suma de sus partes ya redondeadas (:attr:`Medicion.costo_bs`)."""
     p, c, e = m.plan, m.costo, m.entregas
     diesel, tripulacion, alquiler = round(c.diesel_bs), round(c.tripulacion_bs), round(c.alquiler_bs)
     datos: dict[str, Any] = {
@@ -352,7 +352,7 @@ def medicion_a_dict(m: dm.Medicion, *, con_rutas: bool = True) -> dict[str, Any]
         "diesel_bs": diesel,
         "tripulacion_bs": tripulacion,
         "alquiler_bs": alquiler,
-        "costo_bs": diesel + tripulacion + alquiler,
+        "costo_bs": m.costo_bs,
         "completo": m.completo,
     }
     if con_rutas:
@@ -427,7 +427,7 @@ def opcion_a_dict(o: dm.Opcion, recomendada: str | None) -> dict[str, Any]:
         "horas_extra": round(c.horas_extra, 1),
         "costo_hoy_bs": hoy["costo_bs"],
         "costo_manana_bs": 0 if manana is None else manana["costo_bs"],
-        "costo_bs": hoy["costo_bs"] + (0 if manana is None else manana["costo_bs"]),
+        "costo_bs": o.costo_bs,
         "nota": o.nota,
         "detalle": o.detalle,
         "hoy": hoy,

@@ -141,6 +141,17 @@ def test_export_web_tiene_las_claves_de_la_pagina(salidas: Path, tmp_path: Path)
         assert paradas == list(range(1, len(ruteo["clientes"]) + 1))  # índices 1..n, como lee la página
         assert ruteo[plan]["vehiculos"] == len(ruteo[plan]["rutas"])
     assert all(isinstance(r["min"], int) for r in ruteo["despues"]["rutas"])
+    # «Después» es el plan recomendado, el optimizado con ventanas, y el ahorro es contra él.
+    con = _leer(salidas / "comparacion.json")["con_ventanas"]
+    assert ruteo["despues"]["km"] == con["despues"]["km"]
+    assert ruteo["despues"]["horas"] == con["despues"]["horas"]
+    assert [r["paradas"] for r in ruteo["despues"]["rutas"]] == [
+        r["paradas"] for r in con["despues"]["rutas"]
+    ]
+    assert ruteo["ahorro"] == {k: con["ahorro"][k] for k in ("km", "km_pct", "horas", "horas_pct")}
+    geo = _leer(salidas / "rutas_despues_ventanas.geojson")
+    lineas = [f["geometry"]["coordinates"] for f in geo["features"] if f["properties"]["tipo"] == "ruta"]
+    assert [r["linea"] for r in ruteo["despues"]["rutas"]] == lineas
     comb = _leer(destino / "combustible.json")
     assert len(comb["unidades"]) == 14
     assert all(len(u["l100"]) == comb["dias"] for u in comb["unidades"])
@@ -156,6 +167,20 @@ def test_export_web_tiene_las_claves_de_la_pagina(salidas: Path, tmp_path: Path)
     elegida = next(s for s in rec["salidas"] if s["clave"] == rec["recomendada"])
     assert elegida["cumple"]
     assert elegida["costo_bs"] == min(s["costo_bs"] for s in rec["salidas"] if s["cumple"])
+
+
+def test_export_web_sin_ventanas_publica_el_cvrp(archivo_vias: Path, tmp_path: Path) -> None:
+    # Con ``build --sin-ventanas`` no hay CVRPTW: la página recibe el CVRP, con la misma estructura.
+    salidas, destino = tmp_path / "outputs", tmp_path / "web"
+    args = ["build", "--vias", str(archivo_vias), "--salidas", str(salidas), *CHICO]
+    assert main([*args, "--sin-ventanas", "--sin-demanda"]) == 0
+    assert main(["export-web", "--salidas", str(salidas), "--destino", str(destino)]) == 0
+    ruteo = _leer(destino / "ruteo.json")
+    sin = _leer(salidas / "comparacion.json")["sin_ventanas"]
+    assert ruteo["despues"]["km"] == sin["despues"]["km"]
+    assert ruteo["ahorro"]["km"] == sin["ahorro"]["km"]
+    publicada = {k: v for k, v in _leer(ESQUEMA_WEB)["ruteo.json"].items() if k not in CLAVES_NUEVAS}
+    assert diferencias(publicada, esquema(ruteo)) == []
 
 
 def test_export_web_compara_con_otra_copia(salidas: Path, tmp_path: Path) -> None:

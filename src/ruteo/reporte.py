@@ -16,7 +16,7 @@ import json
 import math
 from collections import defaultdict
 from collections.abc import Sequence
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import matplotlib
@@ -111,15 +111,19 @@ def _rutas_geojson(geo: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def figura_mapa(salidas: Path, vias_json: Path, destino: Path) -> Path:
-    """Pequeños múltiplos: una fila por plan, un panel por camión."""
+    """Pequeños múltiplos: una fila por plan, un panel por camión. El de abajo es el recomendado:
+    el optimizado con ventanas, si se resolvió; si no (``build --sin-ventanas``), el CVRP."""
     comp = _leer(salidas / "comparacion.json")
+    con = comp["con_ventanas"]
+    if "despues" in con:
+        antes, despues = con["antes"], con["despues"]
+        titulo, geo = "Después: optimizado con ventanas (CVRPTW)", "rutas_despues_ventanas.geojson"
+    else:
+        antes, despues = comp["sin_ventanas"]["antes"], comp["sin_ventanas"]["despues"]
+        titulo, geo = "Después: optimizado (CVRP)", "rutas_despues.geojson"
     filas = [
-        ("Antes: zonas fijas", comp["sin_ventanas"]["antes"], _leer(salidas / "rutas_antes.geojson")),
-        (
-            "Después: optimizado (CVRP)",
-            comp["sin_ventanas"]["despues"],
-            _leer(salidas / "rutas_despues.geojson"),
-        ),
+        ("Antes: zonas fijas", antes, _leer(salidas / "rutas_antes.geojson")),
+        (titulo, despues, _leer(salidas / geo)),
     ]
     capacidad = comp["escenario"]["capacidad"]
     lon_d, lat_d = comp["escenario"]["deposito"]
@@ -748,6 +752,15 @@ def _si_no(valor: bool) -> str:
     return "sí" if valor else "no"
 
 
+def _pasan_la_regla(dia: dict[str, Any], plan: str) -> tuple[int, int]:
+    """Camiones del plan que hacen más vueltas que la regla del día, y la mayor cantidad de vueltas.
+    El plan manual vuelve a cargar cada vez que se le acaba la carga, sin tope: si su zona no entra
+    en las vueltas de la regla, hace una más."""
+    rutas = dia[plan].get("rutas", [])
+    pasados = {r["camion"] for r in rutas if r["vuelta"] > dia["vueltas_max"]}
+    return len(pasados), max((r["vuelta"] for r in rutas), default=0)
+
+
 def tabla_escenarios(datos: dict[str, Any]) -> list[str]:
     """Tabla en Markdown de los tres días: costo, entregas a tiempo, km, horas y camiones."""
     lineas = [
@@ -768,8 +781,13 @@ def tabla_escenarios(datos: dict[str, Any]) -> list[str]:
                 rompe.append(f"{m['tarde']} fuera de su ventana")
             if m["horas_extra"]:
                 rompe.append(f"{fmt(m['horas_extra'])} h extra")
-            if plan == "manual" and clave == "demanda_alta":
+            if plan == "manual" and m["vueltas"] > m["camiones"]:
                 rompe.append(f"{m['vueltas'] - m['camiones']} vueltas de recarga")
+                pasados, vueltas = _pasan_la_regla(dia, plan)
+                if pasados:
+                    rompe.append(
+                        f"{_plural(pasados, 'camión necesita', 'camiones necesitan')} {vueltas} vueltas"
+                    )
             celdas = [
                 f"{NOMBRE_DIA[clave]} ({dia['pedidos']} pedidos, {dia['regla']})" if plan == "manual" else "",
                 "Manual" if plan == "manual" else "Optimizado",
@@ -841,7 +859,15 @@ def bloque_readme(salidas: Path) -> str:
     sin = datos["dias"][rec["escenario"]]
     elegida = _recomendada(datos)
     ah = comp["sin_ventanas"]["ahorro"]
+    ahv = comp["con_ventanas"].get("ahorro")
     ahorro_bs = normal["manual"]["costo_bs"] - normal["optimizado"]["costo_bs"]
+    anual = int(round(ahorro_bs * DIAS_REPARTO_ANIO, -2))
+    distancia = (
+        f" Recorre {fmt(ahv['km'])} km menos (−{fmt(ahv['km_pct'])} %); sin ventanas, el ahorro en"
+        f" distancia sería de {fmt(ah['km'])} km (−{fmt(ah['km_pct'])} %)."
+        if ahv is not None
+        else f" Sin ventanas, el ahorro en distancia es de {fmt(ah['km'])} km (−{fmt(ah['km_pct'])} %)."
+    )
     libres = normal["manual"]["camiones"] - normal["optimizado"]["camiones"]
     camiones = (
         f" y deja {_plural(libres, 'camión', 'camiones')} en el depósito"
@@ -856,8 +882,8 @@ def bloque_readme(salidas: Path) -> str:
         "",
         f"- **Día normal:** el optimizado cuesta Bs {fmt(ahorro_bs, 0)} menos por día"
         f" ({fmt(100 * ahorro_bs / normal['manual']['costo_bs'], 0)} %), entrega los"
-        f" {normal['pedidos']} pedidos a tiempo{camiones}. Sin ventanas, el"
-        f" ahorro en distancia es de {fmt(ah['km'])} km (−{fmt(ah['km_pct'])} %).",
+        f" {normal['pedidos']} pedidos a tiempo{camiones}: unos Bs {fmt(anual, 0)} al año en"
+        f" {DIAS_REPARTO_ANIO} días de reparto.{distancia}",
         f"- **Sin solución:** {fmt(sin['cajas'], 0)} cajas y"
         f" {fmt(sin['cuenta_capacidad']['capacidad_flota'], 0)} de capacidad en una vuelta. Faltan"
         f" {sin['cuenta_capacidad']['faltan_cajas']} cajas: el optimizado deja fuera"
@@ -893,7 +919,7 @@ def actualizar_readme(readme: Path, bloque: str) -> bool:
     return True
 
 
-def seccion_demanda(salidas: Path, rel: Path) -> list[str]:
+def seccion_demanda(salidas: Path, rel: PurePosixPath) -> list[str]:
     """La sección del reporte sobre los días que no entran."""
     datos = _leer(salidas / "escenarios.json")
     rec = datos["recuperacion"]
@@ -902,6 +928,13 @@ def seccion_demanda(salidas: Path, rel: Path) -> list[str]:
     cuenta = sin["cuenta_capacidad"]
     sup = datos["supuestos"]
     nombres = {o["clave"]: o["nombre"] for o in rec["opciones"]}
+    pasados, vueltas = _pasan_la_regla(alta, "manual")
+    tercera = (
+        f" ({_plural(pasados, 'camión hace', 'camiones hacen')} {vueltas} vueltas, porque su zona no"
+        f" entra en {alta['vueltas_max']}),"
+        if pasados
+        else ","
+    )
     lineas = [
         "## Cuando la flota no alcanza",
         "",
@@ -914,7 +947,7 @@ def seccion_demanda(salidas: Path, rel: Path) -> list[str]:
         "",
         f"El plan manual de demanda alta reparte {fmt(alta['cajas'], 0)} cajas en zonas que suman"
         f" {alta['cajas_de_mas_zonas']} cajas más de las que entran en una vuelta: vuelve a cargar"
-        f" {_plural(alta['manual']['vueltas'] - alta['manual']['camiones'], 'vez', 'veces')},"
+        f" {_plural(alta['manual']['vueltas'] - alta['manual']['camiones'], 'vez', 'veces')}{tercera}"
         f" entrega {_plural(alta['manual']['tarde'], 'pedido', 'pedidos')} fuera de su ventana y"
         + (
             f" hace {fmt(alta['manual']['horas_extra'])} h extra."
@@ -997,11 +1030,15 @@ def escribir_reporte(salidas: Path, imagenes: Path, figuras: Sequence[Path]) -> 
     comp = _leer(salidas / "comparacion.json")
     res = _leer(salidas / "resumen.json")
     e, r, c = comp["escenario"], res["ruteo"], res["combustible"]
-    ah, diesel = r["ahorro"], r["diesel_ahorrado"]
+    ah = r["ahorro"]
+    # El ahorro en diésel se cuenta sobre el plan recomendado: el optimizado con ventanas.
+    recomendado = r.get("con_ventanas", r)
+    diesel, km_rec = recomendado["diesel_ahorrado"], recomendado["ahorro"]["km"]
+    # Enlaces de Markdown: siempre con «/», también en Windows.
     if imagenes.is_relative_to(salidas.parent):
-        rel = Path("..") / imagenes.relative_to(salidas.parent)
+        rel = PurePosixPath("..", *imagenes.relative_to(salidas.parent).parts)
     else:
-        rel = imagenes
+        rel = PurePosixPath(imagenes.as_posix())
     cabecera = "| Plan | km | Horas en ruta | Camiones | Ruta más larga | Sobrecargados |"
     tramos = fmt(e["red"]["tramos"], 0)
     lineas = [
@@ -1024,8 +1061,13 @@ def escribir_reporte(salidas: Path, imagenes: Path, figuras: Sequence[Path]) -> 
         "",
         f"Ahorro: **{fmt(ah['km'])} km por día (−{fmt(ah['km_pct'])} %)**, {fmt(ah['horas'])} h en ruta",
         f"(−{fmt(ah['horas_pct'])} %) y {_plural(ah['camiones'], 'camión', 'camiones')} menos.",
-        f"Con {fmt(CONSUMO_REPARTO_L100, 0)} l/100 km (supuesto) y el diésel a Bs {fmt(PRECIO_DIESEL_BS, 2)}",
-        f"por litro, son {fmt(diesel['litros_dia'])} litros y Bs {fmt(diesel['bs_dia'], 0)} por día:",
+        "",
+    ]
+    diesel_texto = [
+        f"En diésel, el plan recomendado{' (con ventanas)' if 'con_ventanas' in r else ''} recorre"
+        f" {fmt(km_rec)} km menos por día. Con {fmt(CONSUMO_REPARTO_L100, 0)} l/100 km (supuesto) y el",
+        f"diésel a Bs {fmt(PRECIO_DIESEL_BS, 2)} por litro, son {fmt(diesel['litros_dia'])} litros y"
+        f" Bs {fmt(diesel['bs_dia'], 0)} por día:",
         f"unos Bs {fmt(diesel['bs_anio'], 0)} al año en {DIAS_REPARTO_ANIO} días de reparto.",
         "",
     ]
@@ -1049,6 +1091,7 @@ def escribir_reporte(salidas: Path, imagenes: Path, figuras: Sequence[Path]) -> 
             f"(−{fmt(ahv['km_pct'])} %) e incumple {cv['despues']['ventanas_incumplidas']} ventanas.",
             "",
         ]
+    lineas += diesel_texto
     calentamiento = c["calentamiento_dias"]
     demora = c["ralenti_dias_hasta_alerta"]
     lineas += [
