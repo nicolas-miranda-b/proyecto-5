@@ -44,7 +44,7 @@ from ruteo.red import Red
 
 #: Soluciones de la búsqueda local en los días de 100 pedidos. Menos que las 5.000 del día normal
 #: para que ``make reproducir`` siga en un par de minutos; la convergencia está en
-#: ``docs/metodo.md`` (seguir hasta 5.000 no cambia qué pedidos quedan fuera ni la recomendación).
+#: ``docs/metodo.md`` (seguir hasta 5.000 no cambia cuántos pedidos quedan fuera ni la recomendación).
 LIMITE_SOLUCIONES_DEMANDA = 1000
 
 #: Las salidas que se comparan, en este orden.
