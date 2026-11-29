@@ -419,9 +419,14 @@ data/              red vial de OpenStreetMap y su licencia
 
 ## Para la página: claves nuevas de `ruteo.json`
 
-`export-web` agrega a `ruteo.json` dos claves, `escenarios` y `recuperacion`, y deja las de hoy como
-están (lo comprueba `export-web --comparar`, que informa las claves nuevas sin contarlas como
-error). Todo es número, texto o booleano; no hay nulos.
+`export-web` agrega a `ruteo.json` dos claves, `escenarios` y `recuperacion`, y deja las de hoy con
+la misma estructura (lo comprueba `export-web --comparar`, que informa las claves nuevas sin
+contarlas como error). Todo es número, texto o booleano; no hay nulos.
+
+`despues` es el plan recomendado, el optimizado **con ventanas** (CVRPTW, las rutas de
+`rutas_despues_ventanas.geojson`), y `ahorro` es `antes` menos ese plan: 50,3 km por día (−22,2 %).
+El CVRP sin ventanas, que ahorra 56,7 km (−25,0 %) pero incumple 10 horarios, no se publica en la
+página; sus cifras están en `outputs/comparacion.json`.
 
 ```ts
 type Plan = {
