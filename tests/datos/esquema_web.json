@@ -1,0 +1,233 @@
+{
+  "ruteo.json": {
+    "deposito": [
+      "número"
+    ],
+    "clientes": [
+      {
+        "cajas": "número",
+        "lat": "número",
+        "lon": "número"
+      }
+    ],
+    "capacidad": "número",
+    "antes": {
+      "rutas": [
+        {
+          "carga": "número",
+          "km": "número",
+          "linea": [
+            [
+              "número"
+            ]
+          ],
+          "min": "número",
+          "paradas": [
+            "número"
+          ],
+          "vehiculo": "número"
+        }
+      ],
+      "km": "número",
+      "horas": "número",
+      "vehiculos": "número",
+      "ruta_mas_larga_min": "número"
+    },
+    "despues": {
+      "rutas": [
+        {
+          "carga": "número",
+          "km": "número",
+          "linea": [
+            [
+              "número"
+            ]
+          ],
+          "min": "número",
+          "paradas": [
+            "número"
+          ],
+          "vehiculo": "número"
+        }
+      ],
+      "km": "número",
+      "horas": "número",
+      "vehiculos": "número",
+      "ruta_mas_larga_min": "número"
+    },
+    "ahorro": {
+      "km": "número",
+      "km_pct": "número",
+      "horas": "número",
+      "horas_pct": "número"
+    },
+    "red": {
+      "nodos": "número",
+      "tramos": "número"
+    },
+    "escenarios": {
+      "normal": {
+        "nombre": "texto",
+        "regla": "texto",
+        "pedidos": "número",
+        "cajas": "número",
+        "capacidad_flota": "número",
+        "faltan_cajas": "número",
+        "manual": {
+          "km": "número",
+          "horas": "número",
+          "camiones": "número",
+          "vueltas": "número",
+          "costo_bs": "número",
+          "a_tiempo_pct": "número",
+          "a_tiempo": "número",
+          "entregados": "número",
+          "no_entregados": "número",
+          "cajas_de_mas": "número",
+          "horas_extra": "número",
+          "completo": "booleano"
+        },
+        "optimizado": {
+          "km": "número",
+          "horas": "número",
+          "camiones": "número",
+          "vueltas": "número",
+          "costo_bs": "número",
+          "a_tiempo_pct": "número",
+          "a_tiempo": "número",
+          "entregados": "número",
+          "no_entregados": "número",
+          "cajas_de_mas": "número",
+          "horas_extra": "número",
+          "completo": "booleano"
+        }
+      },
+      "demanda_alta": {
+        "nombre": "texto",
+        "regla": "texto",
+        "pedidos": "número",
+        "cajas": "número",
+        "capacidad_flota": "número",
+        "faltan_cajas": "número",
+        "manual": {
+          "km": "número",
+          "horas": "número",
+          "camiones": "número",
+          "vueltas": "número",
+          "costo_bs": "número",
+          "a_tiempo_pct": "número",
+          "a_tiempo": "número",
+          "entregados": "número",
+          "no_entregados": "número",
+          "cajas_de_mas": "número",
+          "horas_extra": "número",
+          "completo": "booleano"
+        },
+        "optimizado": {
+          "km": "número",
+          "horas": "número",
+          "camiones": "número",
+          "vueltas": "número",
+          "costo_bs": "número",
+          "a_tiempo_pct": "número",
+          "a_tiempo": "número",
+          "entregados": "número",
+          "no_entregados": "número",
+          "cajas_de_mas": "número",
+          "horas_extra": "número",
+          "completo": "booleano"
+        }
+      },
+      "sin_solucion": {
+        "nombre": "texto",
+        "regla": "texto",
+        "pedidos": "número",
+        "cajas": "número",
+        "capacidad_flota": "número",
+        "faltan_cajas": "número",
+        "manual": {
+          "km": "número",
+          "horas": "número",
+          "camiones": "número",
+          "vueltas": "número",
+          "costo_bs": "número",
+          "a_tiempo_pct": "número",
+          "a_tiempo": "número",
+          "entregados": "número",
+          "no_entregados": "número",
+          "cajas_de_mas": "número",
+          "horas_extra": "número",
+          "completo": "booleano"
+        },
+        "optimizado": {
+          "km": "número",
+          "horas": "número",
+          "camiones": "número",
+          "vueltas": "número",
+          "costo_bs": "número",
+          "a_tiempo_pct": "número",
+          "a_tiempo": "número",
+          "entregados": "número",
+          "no_entregados": "número",
+          "cajas_de_mas": "número",
+          "horas_extra": "número",
+          "completo": "booleano"
+        }
+      }
+    },
+    "recuperacion": {
+      "escenario": "texto",
+      "faltan_cajas": "número",
+      "pedidos_fuera": "número",
+      "salidas": [
+        {
+          "a_tiempo_pct": "número",
+          "camiones": "número",
+          "clave": "texto",
+          "costo_bs": "número",
+          "cumple": "booleano",
+          "factible": "booleano",
+          "horas": "número",
+          "km": "número",
+          "nombre": "texto",
+          "nota": "texto"
+        }
+      ],
+      "recomendada": "texto"
+    }
+  },
+  "combustible.json": {
+    "dias": "número",
+    "unidades": [
+      {
+        "unidad": "texto",
+        "base": "número",
+        "km": [
+          "número"
+        ],
+        "l100": [
+          "número"
+        ],
+        "litros": [
+          "número"
+        ],
+        "alerta": [
+          "número"
+        ],
+        "real": [
+          "número"
+        ]
+      }
+    ],
+    "resumen": {
+      "inyectadas": "número",
+      "detectadas": "número",
+      "falsas": "número",
+      "litros": "número",
+      "robos": "número",
+      "robos_detectados": "número",
+      "ralenti_dias_hasta_alerta": "número",
+      "dias_unidad": "número"
+    }
+  }
+}
