@@ -1,0 +1,256 @@
+{
+  "proyecto": "Ruteo de reparto y control de combustible",
+  "version": "1.0.0",
+  "semillas": {
+    "ruteo": 20261128,
+    "combustible": 20261129
+  },
+  "datos": {
+    "reales": [
+      "Red vial de Santa Cruz de la Sierra: © colaboradores de OpenStreetMap, licencia ODbL."
+    ],
+    "simulados": [
+      "Depósito, clientes, cajas, ventanas horarias y flota de reparto (día normal y de demanda alta).",
+      "Flota de 14 unidades: recorridos, consumos, faltantes y ralentí."
+    ]
+  },
+  "ruteo": {
+    "clientes": 64,
+    "cajas": 430,
+    "red": {
+      "nodos": 23442,
+      "tramos": 24529
+    },
+    "antes": {
+      "km": 226.5,
+      "horas": 14.6,
+      "manejo_horas": 7.09,
+      "espera_horas": 0.0,
+      "camiones": 6,
+      "ruta_mas_larga_min": 183.6,
+      "sobrecargadas": 1,
+      "cajas_de_mas": 19,
+      "ventanas_incumplidas": null
+    },
+    "despues": {
+      "km": 169.8,
+      "horas": 13.0,
+      "manejo_horas": 5.56,
+      "espera_horas": 0.0,
+      "camiones": 5,
+      "ruta_mas_larga_min": 179.9,
+      "sobrecargadas": 0,
+      "cajas_de_mas": 0,
+      "ventanas_incumplidas": null
+    },
+    "ahorro": {
+      "km": 56.7,
+      "km_pct": 25.0,
+      "horas": 1.6,
+      "horas_pct": 11.0,
+      "camiones": 1,
+      "ruta_mas_larga_min": 4
+    },
+    "diesel_ahorrado": {
+      "km_dia": 56.7,
+      "litros_dia": 10.2,
+      "bs_dia": 210,
+      "bs_anio": 63000
+    },
+    "con_ventanas": {
+      "antes": {
+        "km": 226.5,
+        "horas": 14.6,
+        "manejo_horas": 7.09,
+        "espera_horas": 0.0,
+        "camiones": 6,
+        "ruta_mas_larga_min": 183.6,
+        "sobrecargadas": 1,
+        "cajas_de_mas": 19,
+        "ventanas_incumplidas": 2
+      },
+      "despues_sin_ventanas": {
+        "km": 169.8,
+        "horas": 13.0,
+        "manejo_horas": 5.56,
+        "espera_horas": 0.0,
+        "camiones": 5,
+        "ruta_mas_larga_min": 179.9,
+        "sobrecargadas": 0,
+        "cajas_de_mas": 0,
+        "ventanas_incumplidas": 10
+      },
+      "despues": {
+        "km": 176.2,
+        "horas": 13.3,
+        "manejo_horas": 5.8,
+        "espera_horas": 0.0,
+        "camiones": 5,
+        "ruta_mas_larga_min": 221.6,
+        "sobrecargadas": 0,
+        "cajas_de_mas": 0,
+        "ventanas_incumplidas": 0
+      },
+      "ahorro": {
+        "km": 50.3,
+        "km_pct": 22.2,
+        "horas": 1.3,
+        "horas_pct": 8.9,
+        "camiones": 1,
+        "ruta_mas_larga_min": -38
+      },
+      "diesel_ahorrado": {
+        "km_dia": 50.3,
+        "litros_dia": 9.1,
+        "bs_dia": 186,
+        "bs_anio": 55900
+      }
+    },
+    "demanda": {
+      "dias": {
+        "normal": {
+          "manual": {
+            "pedidos": 64,
+            "entregados": 61,
+            "a_tiempo_pct": 92.2,
+            "km": 226.5,
+            "horas": 14.6,
+            "horas_extra": 0.0,
+            "camiones": 6,
+            "vueltas": 6,
+            "cajas_de_mas": 19,
+            "costo_bs": 1464
+          },
+          "optimizado": {
+            "pedidos": 64,
+            "entregados": 64,
+            "a_tiempo_pct": 100.0,
+            "km": 176.2,
+            "horas": 13.3,
+            "horas_extra": 0.0,
+            "camiones": 5,
+            "vueltas": 5,
+            "cajas_de_mas": 0,
+            "costo_bs": 1222
+          }
+        },
+        "demanda_alta": {
+          "manual": {
+            "pedidos": 100,
+            "entregados": 100,
+            "a_tiempo_pct": 76.0,
+            "km": 321.3,
+            "horas": 21.8,
+            "horas_extra": 0.0,
+            "camiones": 6,
+            "vueltas": 12,
+            "cajas_de_mas": 0,
+            "costo_bs": 2258
+          },
+          "optimizado": {
+            "pedidos": 100,
+            "entregados": 100,
+            "a_tiempo_pct": 100.0,
+            "km": 252.2,
+            "horas": 19.7,
+            "horas_extra": 0.0,
+            "camiones": 6,
+            "vueltas": 9,
+            "cajas_de_mas": 0,
+            "costo_bs": 1847
+          }
+        },
+        "sin_solucion": {
+          "manual": {
+            "pedidos": 100,
+            "entregados": 73,
+            "a_tiempo_pct": 63.0,
+            "km": 254.9,
+            "horas": 19.8,
+            "horas_extra": 0.0,
+            "camiones": 6,
+            "vueltas": 6,
+            "cajas_de_mas": 184,
+            "costo_bs": 1796
+          },
+          "optimizado": {
+            "pedidos": 100,
+            "entregados": 82,
+            "a_tiempo_pct": 82.0,
+            "km": 177.0,
+            "horas": 15.3,
+            "horas_extra": 0.0,
+            "camiones": 6,
+            "vueltas": 6,
+            "cajas_de_mas": 0,
+            "costo_bs": 1315
+          }
+        }
+      },
+      "faltan_cajas": 182,
+      "recomendada": "segunda_vuelta",
+      "opciones": {
+        "alquiler": {
+          "costo_bs": 3541,
+          "cumple": true
+        },
+        "segunda_vuelta": {
+          "costo_bs": 1847,
+          "cumple": true
+        },
+        "postergar": {
+          "costo_bs": 1918,
+          "cumple": false
+        },
+        "ventanas": {
+          "costo_bs": 1239,
+          "cumple": false
+        }
+      }
+    }
+  },
+  "combustible": {
+    "unidades": 14,
+    "dias": 90,
+    "umbral": 3.5,
+    "calentamiento_dias": 14,
+    "dias_unidad_revisados": 1064,
+    "faltantes": 11,
+    "faltantes_detectados": 9,
+    "ralenti_dias": 14,
+    "ralenti_dias_marcados": 11,
+    "ralenti_dias_hasta_alerta": 1,
+    "anomalias_inyectadas": 25,
+    "anomalias_detectadas": 20,
+    "falsas_alarmas": 4,
+    "falsas_por_mil_dias": 3.8,
+    "precision": 0.833,
+    "litros_en_juego": 383.3,
+    "litros_detectados": 333.8,
+    "bs_en_juego": 7884,
+    "bs_detectados": 6867
+  },
+  "supuestos": {
+    "precio_diesel_bs_litro": 20.57,
+    "fuente_precio_diesel": "https://www.agendaminera.com/portal-agenda-minera/noticias-mineras/fencomin-exige-abrogar-decreto-que-elevo-el-diesel-a-bs-2057-y-advierte-riesgo-de-desempleo/",
+    "consumo_reparto_l100": 18.0,
+    "dias_reparto_anio": 300,
+    "velocidad_kmh": {
+      "trunk": 45.0,
+      "primary": 35.0,
+      "secondary": 28.0,
+      "tertiary": 22.0
+    },
+    "limite_soluciones": 5000,
+    "costo": {
+      "precio_diesel_bs_litro": 20.57,
+      "consumo_reparto_l100": 18.0,
+      "hora_chofer_bs": 25.0,
+      "hora_ayudante_bs": 18.0,
+      "recargo_hora_extra": 2.0,
+      "alquiler_camion_dia_bs": 600.0,
+      "recarga_min": 30.0,
+      "fin_jornada": "16:00"
+    }
+  }
+}

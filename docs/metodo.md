@@ -1,0 +1,362 @@
+# Método
+
+Este documento formula los problemas tal como están implementados: el ruteo
+(`src/ruteo/planes.py`), su costo en bolivianos (`src/ruteo/costos.py`), los días en que la flota
+no alcanza (`src/ruteo/demanda.py`) y el detector de consumo (`src/ruteo/combustible.py`). Moneda:
+bolivianos (Bs); distancias en km; horizonte: un día de reparto, de 08:00 a 16:00 (el combustible,
+90 días).
+
+## 1. Red y matrices
+
+La red es un grafo no dirigido `G = (N, A)`: cada nodo es un punto de una vía de OpenStreetMap
+`(lon, lat)` y cada tramo `a` entre dos puntos consecutivos tiene
+
+- largo `ℓ_a` en km (distancia de círculo máximo, radio terrestre medio 6.371,0088 km);
+- tiempo `τ_a = ℓ_a / v(clase) · 60` en minutos, con `v` = 45, 35, 28 y 22 km/h para las clases
+  `trunk`, `primary`, `secondary` y `tertiary`.
+
+Si dos vías comparten un tramo, queda el más rápido. Se conserva la componente conexa mayor.
+
+Sean `0` el depósito y `1…n` los clientes, cada uno en el nodo de la red más cercano (con la
+longitud corregida por `cos(lat)`). Para cada par `(i, j)`:
+
+- `t_ij` = tiempo del camino más rápido de `i` a `j` (Dijkstra con peso `τ`);
+- `d_ij` = largo de **ese mismo** camino (no el más corto en km);
+- `P_ij` = la lista de nodos del camino, que es la geometría de la ruta en los mapas y el GeoJSON.
+
+Los empates de tiempo se resuelven por el primer predecesor hallado, que depende solo del orden de
+inserción del grafo: el resultado es el mismo en cada corrida.
+
+## 2. Plan «antes»: zonas fijas y vecino más cercano
+
+Con `K` camiones, el cliente `i` en `(lon_i, lat_i)` va al sector
+
+```
+s(i) = ⌊ (atan2(lat_i − lat_c, lon_i − lon_c) + π) / 2π · K ⌋ mod K
+```
+
+donde `c` es la plaza 24 de Septiembre. Dentro de cada sector, el chofer sale del depósito y va
+siempre al cliente pendiente con menor `t` desde donde está (empate: menor índice). Este plan **no
+mira la capacidad**: si `Σ q_i > Q` en un sector, el plan se marca con sobrecarga y se informan las
+cajas de más. Es una cota optimista del plan de hoy: en la práctica, ese camión necesita una segunda
+vuelta.
+
+## 3. Plan «después»: CVRP
+
+Datos: clientes `V = {1…n}`, depósito `0`, demanda `q_i` (cajas), `K` camiones idénticos de
+capacidad `Q`, tiempo de atención `s_i` (`s_0 = 0`), costo fijo `F ≥ 0` por camión usado.
+
+Variables: `x_ijk ∈ {0,1}` si el camión `k` va de `i` a `j`; `y_k ∈ {0,1}` si el camión `k` sale.
+
+```
+min   Σ_k Σ_(i,j) c_ij · x_ijk  +  F · Σ_k y_k          c_ij = s_i + t_ij
+
+s.a.  Σ_k Σ_j x_ijk = 1                    ∀ i ∈ V      (cada cliente, exactamente una visita)
+      Σ_j x_0jk = Σ_j x_j0k = y_k          ∀ k          (cada camión sale y vuelve al depósito)
+      Σ_i x_ihk = Σ_j x_hjk                ∀ h, k       (conservación del flujo)
+      Σ_i q_i Σ_j x_ijk ≤ Q                ∀ k          (capacidad)
+      sin subtours
+```
+
+Como cada cliente se visita una sola vez, `Σ s_i` es constante: minimizar `c` es minimizar el
+tiempo de manejo, más la atención fija. En OR-Tools:
+
+- `RoutingModel` con `K` vehículos y depósito `0`;
+- costo de arco `c_ij` en **segundos enteros redondeados hacia arriba** (`RegisterTransitMatrix`);
+- dimensión `carga` con `RegisterUnaryTransitVector(q)` y capacidad `Q` por camión;
+- `SetFixedCostOfAllVehicles(F)` si se pide costo fijo (en minutos equivalentes).
+
+### 3.1 Con ventanas de tiempo: CVRPTW
+
+Cada cliente tiene una ventana `[a_i, b_i]` en minutos desde las 08:00 para **empezar** la
+atención, y la jornada dura `H = 480` minutos. Con `T_i` la hora de inicio de la atención en `i` y
+`w_i ≥ 0` la espera:
+
+```
+T_j = T_i + s_i + t_ij + w_j      si el camión va de i a j
+a_i ≤ T_i ≤ b_i                   ∀ i ∈ V
+0 ≤ T_0^k  y  T_fin^k ≤ H         ∀ k   (cada camión sale cuando le conviene, desde las 08:00)
+```
+
+El objetivo suma la espera: `min Σ c_ij x_ijk + Σ w_i + F Σ y_k`, que es la **duración total de
+las rutas** desde que cada camión sale hasta que vuelve. Si la espera no costara, el modelo haría
+salir a todos a las 08:00 y esperar en la puerta de los clientes que abren a las 10:00.
+
+En OR-Tools: dimensión `tiempo` sobre el mismo tránsito `c_ij`, con holgura (espera) hasta `H` y
+capacidad `H`; `CumulVar(i).SetRange(a_i, b_i)` en cada cliente;
+`SetSlackCostCoefficientForAllVehicles(1)` para que la espera cueste lo mismo que manejar; y la
+hora de salida libre, con el inicio maximizado y el fin minimizado por el finalizador.
+
+Redondear hacia arriba cada tránsito hace que el modelo sea un poco pesimista: al medir el plan en
+minutos reales, ningún camión llega más tarde de lo que el modelo previó, así que las ventanas que
+el modelo cumple también se cumplen en la medición.
+
+## 4. Medición común
+
+Todos los planes se miden con la misma función (`evaluar`):
+
+- **km** `= Σ d_ij` y **manejo** `= Σ t_ij` sobre los arcos usados, incluida la vuelta;
+- **horas en ruta** = manejo + atención + espera, desde la salida hasta la vuelta de cada camión;
+- **ruta más larga** = la mayor de esas duraciones;
+- **sobrecarga** = `max(0, Σ q_i − Q)` por camión;
+- **ventanas incumplidas** = paradas cuya atención empieza después de `b_i`.
+
+Sin ventanas, todos salen a las 08:00 y no hay esperas. Con ventanas, **cada plan** (también el
+«antes») sale lo más tarde posible sin atrasar ninguna atención. Saliendo a las 08:00, sea `S_k` el
+inicio de la atención en la k-ésima parada, `W_k` la espera acumulada hasta ella inclusive y `b_k`
+el cierre de su ventana. Salir `δ` minutos más tarde no atrasa a `k` mientras
+`δ ≤ max(0, b_k − S_k) + W_k` (holgura hacia adelante, Savelsbergh 1992); una parada que ya llegaba
+tarde no empeora. Se toma
+
+```
+δ = min( W_total , min_k [ max(0, b_k − S_k) + W_k ] )
+```
+
+porque salir más tarde que la espera total ya no acorta la ruta. Así la comparación con ventanas no
+le carga al plan de hoy esperas que un chofer razonable evitaría.
+
+### 4.1 Entregas a tiempo
+
+**A tiempo** = pedidos atendidos hoy con el inicio de la atención dentro de la ventana que pidió el
+cliente `[a_i, b_i]`, sobre **todos** los pedidos del día. No cuentan:
+
+- los que el plan deja **fuera** (disyunciones, § 6.1) o pasa al día siguiente;
+- los que **no entran** en un camión sobrecargado: cada vuelta sale con los pedidos de su ruta, en
+  orden, mientras entren; desde el primero que no entra, el resto de esa vuelta queda en el depósito.
+  Así el plan manual de una vuelta, que no mira la capacidad, no se anota entregas imposibles;
+- los atendidos antes de que abra o después de que cierre la ventana original (por ejemplo, en un
+  plan resuelto con ventanas ensanchadas).
+
+### 4.2 Costo del día
+
+```
+costo = diésel + tripulación + alquiler                                        [Bs por día]
+diésel      = km · 18 / 100 · 20,57
+tripulación = Σ_k [ (H_k − E_k) · 43 + E_k · 43 · 2 ]
+alquiler    = 600 · max(0, camiones que salen − camiones propios)
+```
+
+- `H_k` = horas de reparto del camión `k`: desde que sale del depósito por primera vez hasta que
+  vuelve por última vez (manejo, atención, esperas, recargas y lo que espere en el depósito entre
+  dos vueltas). Se paga solo el reparto: el resto de la jornada, chofer y ayudante hacen otras tareas.
+- `E_k` = la parte de `H_k` después de las 16:00: **horas extra**, con recargo.
+- Bs 43 la hora = chofer (Bs 25) + ayudante (Bs 18); recargo 2 (doble); alquiler Bs 600 por camión y
+  día, sin chofer ni combustible. **Son supuestos** (`src/ruteo/config.py`), no datos: se reemplazan
+  por la planilla y las cotizaciones del distribuidor. El diésel (Bs 20,57) es el precio publicado;
+  el rendimiento (18 l/100 km), supuesto.
+
+## 5. Determinismo y límite de soluciones
+
+La búsqueda arranca con `PATH_CHEAPEST_ARC` y mejora con **Guided Local Search** (GLS), que no
+termina sola. Cortarla por tiempo haría que el resultado dependa de la velocidad de la máquina. Por
+eso se corta por **cantidad de soluciones** (`solution_limit = 5.000`): la búsqueda local de
+OR-Tools corre en un solo hilo y es determinista, así que con los mismos datos y parámetros recorre
+el mismo camino y entrega el mismo plan en cualquier máquina. Las pruebas lo comprueban corriendo
+`build` dos veces y comparando los archivos byte a byte. El límite de tiempo (900 s) queda como red de seguridad; si
+alguna vez cortara él, `comparacion.json` lo dice en `solver.corte` y `build` avisa.
+
+Convergencia sobre el escenario publicado (objetivo en minutos: manejo + atención, más la espera
+con ventanas; tiempos medidos en una sola máquina, solo como referencia):
+
+| Límite de soluciones | CVRP: objetivo | CVRP: km | CVRP: s | CVRPTW: objetivo | CVRPTW: km | CVRPTW: s |
+|---:|---:|---:|---:|---:|---:|---:|
+| 200 | 810,95 | 189,8 | 0,6 | 814,27 | 187,5 | 0,9 |
+| 500 | 782,27 | 169,8 | 1,5 | 809,33 | 184,3 | 2,1 |
+| 1.000 | 782,27 | 169,8 | 3,4 | 796,45 | 176,2 | 4,7 |
+| 2.000 | 782,27 | 169,8 | 7,1 | 796,45 | 176,2 | 10,6 |
+| **5.000** (el usado) | **782,27** | **169,8** | 17,4 | **796,45** | **176,2** | 26,7 |
+| 10.000 | 782,07 | 169,3 | 35,5 | 794,72 | 175,8 | 54,0 |
+| 20.000 | 782,07 | 169,3 | 69,9 | 791,92 | 173,7 | 108,0 |
+
+Con 5.000 soluciones el CVRP lleva miles de soluciones sin mejorar; seguir hasta 20.000 lo baja
+0,2 minutos (0,03 %) y 0,5 km. Con ventanas la búsqueda todavía encuentra mejoras chicas: a 20.000
+baja 4,5 minutos (0,6 %) y 2,5 km, en cuatro veces más tiempo. Ninguna cambia las conclusiones, y
+el ahorro con ventanas que se publica queda, si algo, un poco corto. 5.000 es el compromiso entre
+eso y que el día normal se resuelva en menos de un minuto. Para otro escenario se elige igual: se
+corre `build --limite-soluciones` con valores crecientes hasta que el objetivo deje de moverse.
+
+Se probaron también Tabu Search y Simulated Annealing en el CVRP con 2.000 soluciones: objetivos de
+786,3 y 825,1 minutos (171,4 y 196,7 km), peores que los 782,3 minutos (169,8 km) de GLS con el
+mismo límite.
+
+## 6. Cuando la flota no alcanza
+
+### 6.1 Disyunciones: entregar lo que entra y decir qué no
+
+`plan_despues(..., disyunciones=True)` agrega, por cada cliente, una disyunción de un solo nodo con
+penalidad `P` (`AddDisjunction([i], P)`): el cliente se puede dejar fuera pagando `P`.
+
+```
+min   Σ c_ij x_ijk + Σ w_i + F Σ y_k + P · Σ_i z_i       z_i = 1 si el cliente i queda fuera
+s.a.  Σ_k Σ_j x_ijk + z_i = 1                ∀ i ∈ V
+      (el resto, igual que en § 3 y § 3.1)
+```
+
+`P` = diez jornadas (4.800 minutos equivalentes) más el costo fijo de un camión. Sacar un pedido
+ahorra, como mucho, la ruta entera de su camión (menos de una jornada): con esa penalidad el solver
+solo deja fuera lo que no entra, y entre dos planes prefiere el que deja **menos pedidos** fuera. La
+penalidad es la misma para todos (un cliente es un cliente), así que deja fuera los grandes antes
+que los chicos.
+
+Sin disyunciones, un día sin solución no devuelve nada; además, la búsqueda de una primera solución
+puede seguir hasta el límite de tiempo (900 s): con el día de 100 pedidos en una vuelta, se lo
+comprobó. Con disyunciones el plan siempre existe. **En un día factible da el mismo plan**: en el día
+publicado de 64 pedidos, con y sin ventanas, las rutas y el objetivo son idénticos a los del modelo
+sin disyunciones con 5.000 soluciones, y las pruebas lo comprueban en escenarios chicos.
+
+### 6.2 Por qué quedó fuera cada pedido
+
+`causa_fuera` clasifica cada pedido fuera de un plan de una vuelta con una regla que se verifica a
+mano:
+
+1. **capacidad**: ningún camión, de los que salen o de los que quedan en el depósito, tiene lugar
+   para sus cajas (`carga_k + q_i > Q` para todo `k`);
+2. **ventana**: hay camiones con lugar, pero en ninguno se lo puede meter, en ninguna posición de su
+   ruta, sin que alguien (él u otro) se atienda fuera de su ventana o el camión vuelva pasadas las
+   16:00 (saliendo a las 08:00 y esperando si llega antes);
+3. **búsqueda**: entraba a tiempo en algún camión y la búsqueda, heurística, no lo encontró. En los
+   escenarios publicados no aparece; si apareciera, se informa igual.
+
+La **cuenta de capacidad** es la cota que no necesita solver: `faltan = max(0, Σ q_i − K·Q·v)` cajas
+con `v` vueltas por camión, que son al menos tantos pedidos como hagan falta para sumarlas sacando
+primero los más grandes. Ningún plan deja fuera menos, tenga las ventanas que tenga.
+
+### 6.3 Segunda vuelta: nodos de recarga
+
+`plan_despues(..., recargas=1)` deja que cada camión vuelva al depósito, cargue de nuevo y salga
+otra vez dentro de la jornada. Por cada camión `k` se agrega un **nodo de recarga** en el depósito:
+
+- opcional y sin costo si no se usa (disyunción con penalidad 0);
+- solo para su camión (`VehicleVar(r).SetValues([-1, k])`), así cada camión hace a lo sumo dos
+  vueltas;
+- su atención dura lo que tarda cargar (30 minutos, supuesto) y su tiempo de viaje es el del
+  depósito;
+- en la dimensión `carga` (cajas entregadas en la vuelta) su tránsito es `−Q` con holgura de `0` a
+  `Q`: la carga vuelve a cero. En los clientes y en la salida la holgura es 0.
+
+Así todo queda dentro de las dimensiones de OR-Tools, y la búsqueda local sigue rápida. Se probó
+antes la formulación con dos vehículos por camión y la restricción
+`fin(vuelta 1) + 30 ≤ inicio(vuelta 2)` agregada al solver: con 100 pedidos tardaba más de 300 s en
+1.000 soluciones, contra 10 s de esta.
+
+La medición (`evaluar_vueltas`) recorre las vueltas de cada camión: la primera sale lo más tarde
+posible sin atrasar a nadie (§ 4); cada una de las siguientes sale cuando el camión volvió y cargó, o
+más tarde si así no atrasa a nadie.
+
+### 6.4 El plan manual con recarga
+
+En un día que no entra en una vuelta, el plan de hoy se ejecuta así (`plan_antes_con_recarga`): las
+mismas zonas fijas; dentro de su zona, el chofer va al cliente pendiente más cercano; si su pedido ya
+no entra en lo que le queda, vuelve al depósito, carga (30 minutos) y sigue con la misma regla desde
+ahí. No tiene límite de jornada: lo que pasa de las 16:00 son horas extra.
+
+### 6.5 Los tres días
+
+| Día | Pedidos | Regla | Plan manual | Optimizado |
+|---|---:|---|---|---|
+| Normal | 64 | una vuelta por camión | zonas fijas (§ 2) | CVRPTW (§ 3.1) |
+| Demanda alta | 100 | hasta dos vueltas por camión | zonas fijas con recarga (§ 6.4) | CVRPTW con recargas y disyunciones (§ 6.1, § 6.3) |
+| Sin solución | 100 | una vuelta por camión | zonas fijas (§ 2) | CVRPTW con disyunciones (§ 6.1) |
+
+El día de demanda alta se simula con la misma semilla, la misma flota y las mismas proporciones de
+ventanas y de cajas que el normal, con 100 pedidos (unas 1,6 veces). El **día sin solución es ese
+mismo día con la regla de hoy, una vuelta por camión**: se explica con una cuenta (más cajas que las
+que lleva toda la flota en una vuelta) y es el día en que la decisión importa.
+
+### 6.6 Salidas de recuperación y criterio
+
+Para el día sin solución se comparan cuatro salidas, todas valorizadas con § 4.2 y medidas con § 4.1:
+
+| Salida | Cómo se arma |
+|---|---|
+| Alquilar camiones | Una vuelta con `K + m` camiones, desde `m = ⌈faltan / Q⌉` (la cuenta de capacidad) hasta que no quede nada fuera. Se pagan los alquilados que salen |
+| Segunda vuelta | El plan optimizado del día de demanda alta (§ 6.3): la flota propia |
+| Pasar pedidos al día siguiente | Hoy, el plan con disyunciones; los que deja fuera se entregan mañana en rutas propias (un CVRPTW solo con ellos). Es una cota alta: mañana podrían compartir ruta con otros pedidos |
+| Ensanchar ventanas | Las ventanas restringidas se abren a toda la jornada, el ensanche máximo: si así no alcanza, ninguno menor alcanza. Las entregas a tiempo se miden contra las ventanas originales |
+
+**Factible**: el plan de hoy respeta la capacidad, las ventanas de la salida y la jornada, y no deja
+fuera nada que la salida no decida dejar. **Cumple**: además, entrega **hoy** todos los pedidos,
+dentro de la ventana que pidió cada cliente y sin horas extra. Se recomienda **la más barata que
+cumple** (empates al boliviano por el orden de la tabla); si ninguna cumple, la más barata factible.
+Postergar y ensanchar ventanas no cumplen por definición: piden algo al cliente, y se informan con su
+costo para saber cuánto vale pedírselo.
+
+La **sensibilidad** valoriza de nuevo los mismos planes con otros precios (diésel ±25 %, tripulación
+al doble y a la mitad, alquiler a la mitad y gratis) y repite la recomendación. No vuelve a resolver
+las rutas: mide la decisión, no el ruteo.
+
+### 6.7 Límite de soluciones en los días de 100 pedidos
+
+Los cuatro modelos de 100 pedidos se cortan en **1.000 soluciones** (`LIMITE_SOLUCIONES_DEMANDA`),
+no en 5.000, para que `make reproducir` siga en unos dos minutos. Lo mismo, con 2.000 y 5.000
+(objetivo en minutos, sin la penalidad de los pedidos fuera; tiempos en una sola máquina, solo como
+referencia):
+
+| Modelo (día de 100 pedidos) | 1.000: objetivo · km · fuera · s | 2.000 | 5.000 |
+|---|---|---|---|
+| Dos vueltas (demanda alta; salida «segunda vuelta») | 1.273,5 · 252,2 · 0 · 9 | 1.271,5 · 248,2 · 0 · 22 | 1.271,5 · 248,2 · 0 · 67 |
+| Una vuelta con disyunciones (sin solución) | 921,7 · 177,0 · 18 · 13 | 921,4 · 178,4 · 18 · 27 | 907,0 · 173,2 · 18 · 77 |
+| Con 3 camiones de alquiler | 1.176,1 · 242,9 · 0 · 13 | 1.153,6 · 233,1 · 0 · 27 | 1.151,0 · 232,5 · 0 · 68 |
+| Ventanas abiertas | 881,2 · 164,1 · 19 · 12 | 902,5 · 171,8 · 18 · 25 | 899,0 · 167,8 · 18 · 68 |
+| **Todo el día de demanda** (con los postergados) | **58 s** | 113 s | 295 s |
+
+| Costo de cada salida (Bs por día) | 1.000 (el usado) | 2.000 | 5.000 |
+|---|---:|---:|---:|
+| Segunda vuelta (recomendada en los tres) | 1.847 | 1.829 | 1.829 |
+| Alquilar 3 camiones | 3.542 | 3.489 | 3.485 |
+| Pasar 18 pedidos al día siguiente | 1.919 | 1.939 | 1.862 |
+| Ensanchar ventanas (no recupera) | (1.239) | (1.282) | (1.265) |
+
+Con 1.000 soluciones la segunda vuelta queda 1 % por encima de su valor con 2.000 o 5.000 (Bs 18
+por día), el día sin solución deja fuera los mismos 18 pedidos en número y la recomendación no
+cambia. Lo que más se mueve es postergar, porque cambian qué pedidos quedan fuera y sus rutas del día
+siguiente: con 5.000 queda Bs 33 por encima de la segunda vuelta, y no cumple en ningún caso. Con las
+ventanas abiertas, 1.000 soluciones dejan fuera un pedido más que el mínimo (19 en lugar de 18):
+sigue sin recuperar, que es lo que importa de esa salida. Ir a 5.000 multiplicaría por cinco el
+tiempo de `make reproducir` sin cambiar ninguna conclusión.
+
+## 7. Detector de consumo anómalo
+
+Para cada unidad `u` y día `t`, el dato es el rendimiento `x_ut` en l/100 km. Con
+`R_ut = { x_us : s < t, s sin alerta }` (la historia previa sin alertas de la misma unidad):
+
+```
+m_ut   = mediana(R_ut)
+MAD_ut = max( mediana(|R_ut − m_ut|), 0,005 · m_ut )
+z_ut   = 0,6745 · (x_ut − m_ut) / MAD_ut
+alerta_ut  ⇔  z_ut > 3,5          (solo para t ≥ 14: los primeros 14 días arman la historia)
+```
+
+- **Por unidad:** cada camión se compara consigo mismo; uno viejo que gasta más no es una alerta.
+- **Robusto:** la mediana y la MAD no se mueven con unos pocos días raros, a diferencia de la media
+  y la desviación estándar. La constante 0,6745 hace que, con datos normales, `z` se lea como
+  desviaciones estándar.
+- **Sin contaminar la historia:** un día alertado no entra a `R`, así que un ralentí de dos semanas
+  no se vuelve «lo normal» a los pocos días.
+- **Una cola:** gastar menos no alerta.
+- **El piso de la MAD** (0,5 % de la mediana) evita dividir por cero en una serie plana.
+- **Umbral 3,5:** el valor que proponen Iglewicz y Hoaglin (1993, *How to Detect and Handle
+  Outliers*) para el z modificado. Se fijó antes de mirar los resultados; la curva de sensibilidad
+  muestra el costo de moverlo.
+
+### 7.1 Simulación y evaluación
+
+Cada unidad tiene un rendimiento base `b_u ~ U(30, 38)`, recorre `km_ut ~ N(215, 45)` acotado a
+[90, 340] y su rendimiento normal es `b_u · N(1; 0,045)`. Se inyecta:
+
+- **faltante**: en las unidades 3, 6, 10 y 12, de 2 a 3 días desde el día 21, el rendimiento del
+  día se multiplica por `U(1,10; 1,45)`;
+- **ralentí**: en la unidad 8, los días 49 a 62 se multiplican por 1,17.
+
+Como la simulación conoce el rendimiento sin anomalía, los **litros en juego** son exactos:
+`Σ km_ut · (x_ut − x_ut^normal) / 100` sobre los días anómalos. Sobre los días revisados
+(`(90 − 14) × 14 = 1.064` días-camión):
+
+- **faltantes detectados**: días de faltante con alerta ese mismo día;
+- **días hasta detectar el ralentí**: primer día del ralentí con alerta, contado desde que empieza
+  (1 = el mismo día);
+- **falsas alarmas**: alertas en días sin anomalía;
+- **precisión**: alertas que eran anomalías sobre el total de alertas.
+
+La **curva de sensibilidad** repite todo para umbrales de 2,0 a 6,0 cada 0,25. Se recalcula entera
+para cada umbral, porque la historia sin alertas depende del umbral.

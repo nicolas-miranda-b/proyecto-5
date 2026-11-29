@@ -1,0 +1,133 @@
+# Reporte: ruteo de reparto y control de combustible
+
+Generado por `python -m ruteo report` a partir de `outputs/`. Calles reales (OpenStreetMap,
+ODbL, 24.529 tramos); depósito, clientes, cargas, flota y consumos simulados
+(semillas 20261128 y 20261129). Demo: https://nicolas-miranda-b.github.io/proyectos/ruteo/
+
+## Ruteo de un día
+
+64 entregas (430 cajas) desde un depósito en el
+Parque Industrial, 6 camiones de 90 cajas y
+7 minutos de atención por cliente.
+
+| Plan | km | Horas en ruta | Camiones | Ruta más larga | Sobrecargados |
+|---|---:|---:|---:|---:|---:|
+| Antes: zonas fijas | 226,5 | 14,6 | 6 | 3 h 04 min | 1 (19 cajas de más) |
+| Después: CVRP | 169,8 | 13,0 | 5 | 3 h 00 min | 0 |
+
+Ahorro: **56,7 km por día (−25,0 %)**, 1,6 h en ruta
+(−11,0 %) y 1 camión menos.
+Con 18 l/100 km (supuesto) y el diésel a Bs 20,57
+por litro, son 10,2 litros y Bs 210 por día:
+unos Bs 63.000 al año en 300 días de reparto.
+
+### Con ventanas horarias
+
+Los mismos clientes, ahora con horario de recepción (de 08:00 a 11:00, de 10:00 a 13:00
+o libre). Cada camión sale lo más tarde posible sin atrasar a nadie; si igual llega antes,
+espera, y si llega después del cierre, incumple.
+
+| Plan | km | Horas en ruta | Camiones | Ruta más larga | Sobrecargados | Espera (h) | Ventanas incumplidas |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Antes: zonas fijas | 226,5 | 14,6 | 6 | 3 h 04 min | 1 (19 cajas de más) | 0,0 | 2 |
+| CVRP sin ventanas | 169,8 | 13,0 | 5 | 3 h 00 min | 0 | 0,0 | 10 |
+| CVRP con ventanas | 176,2 | 13,3 | 5 | 3 h 42 min | 0 | 0,0 | 0 |
+
+Frente al plan de hoy, el optimizado con ventanas recorre 50,3 km menos
+(−22,2 %) e incumple 0 ventanas.
+
+![Rutas antes y después](../docs/img/mapa_rutas.png)
+
+![Kilómetros, horas y camiones](../docs/img/comparacion_barras.png)
+
+## Control de combustible
+
+14 unidades durante 90 días. Detector: z robusto por unidad contra su
+propia historia sin alertas, umbral 3,5; los primeros 14 días
+solo arman la historia.
+
+| Medida | Valor |
+|---|---:|
+| Faltantes detectados el mismo día | 9 de 11 |
+| Días hasta la primera alerta de ralentí | 1 |
+| Días de ralentí marcados | 11 de 14 |
+| Falsas alarmas | 4 en 1.064 días-camión (3,8 cada 1.000) |
+| Precisión (alertas que eran anomalías) | 83 % |
+| Litros de más en los días anómalos | 383 (Bs 7.884) |
+| De esos, en días alertados | 334 (Bs 6.867) |
+
+![Consumo de U-08](../docs/img/consumo_U-08.png)
+
+![Consumo de U-06](../docs/img/consumo_U-06.png)
+
+![Sensibilidad del umbral](../docs/img/sensibilidad_umbral.png)
+
+## Cuando la flota no alcanza
+
+Tres días con la misma flota. Costo = diésel + chofer y ayudante (Bs 25 y Bs 18 la hora, supuesto) + alquiler; horizonte: un día. «A tiempo» es atendido hoy dentro de la ventana que pidió el cliente.
+
+| Día | Plan | Costo (Bs/día) | A tiempo | km | Horas en ruta | Camiones (vueltas) | Qué se rompe |
+|---|---|---:|---:|---:|---:|---:|---|
+| Día normal (64 pedidos, una vuelta por camión) | Manual | 1.464 | 59 de 64 (92 %) | 226,5 | 14,6 | 6 (6) | 19 cajas de más; 3 pedidos no entran en el camión; 2 fuera de su ventana |
+|  | Optimizado | 1.222 | 64 de 64 (100 %) | 176,2 | 13,3 | 5 (5) | nada |
+| Demanda alta (100 pedidos, hasta dos vueltas por camión) | Manual | 2.258 | 76 de 100 (76 %) | 321,3 | 21,8 | 6 (12) | 24 fuera de su ventana; 6 vueltas de recarga |
+|  | Optimizado | 1.847 | 100 de 100 (100 %) | 252,2 | 19,7 | 6 (9) | nada |
+| Sin solución (100 pedidos, una vuelta por camión) | Manual | 1.796 | 63 de 100 (63 %) | 254,9 | 19,8 | 6 (6) | 184 cajas de más; 27 pedidos no entran en el camión; 10 fuera de su ventana |
+|  | Optimizado | 1.315 | 82 de 100 (82 %) | 177,0 | 15,3 | 6 (6) | 18 pedidos fuera del plan |
+
+El plan manual de demanda alta reparte 722 cajas en zonas que suman 184 cajas más de las que entran en una vuelta: vuelve a cargar 6 veces, entrega 24 pedidos fuera de su ventana y no pasa de las 16:00: se rompe por los horarios, no por las horas. El optimizado entrega 100 de 100 a tiempo con 9 vueltas.
+
+![Costo y entregas a tiempo por día](../docs/img/escenarios.png)
+
+### Sin solución factible con la flota de hoy
+
+Con una vuelta por camión, la flota lleva 540 cajas y el día trae 722: faltan 182 cajas, que son al menos 16 pedidos (sacando primero los más grandes). El optimizado con disyunciones deja fuera 18 pedidos, todos por capacidad:
+
+| Cliente | Cajas | Ventana | Por qué |
+|---:|---:|---|---|
+| 4 | 8 | 10:00–13:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 17 | 11 | 08:00–16:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 18 | 12 | 08:00–16:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 19 | 11 | 08:00–11:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 23 | 8 | 08:00–16:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 38 | 11 | 10:00–13:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 41 | 11 | 08:00–16:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 43 | 10 | 08:00–11:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 52 | 10 | 08:00–16:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 60 | 8 | 08:00–16:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 72 | 7 | 08:00–11:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 74 | 12 | 08:00–16:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 75 | 10 | 10:00–13:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 81 | 9 | 08:00–16:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 82 | 12 | 08:00–11:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 86 | 12 | 10:00–13:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 91 | 12 | 10:00–13:00 | capacidad: ningún camión tiene lugar para sus cajas |
+| 92 | 10 | 10:00–13:00 | capacidad: ningún camión tiene lugar para sus cajas |
+
+Salidas:
+
+| Salida | Costo (Bs/día) | A tiempo | km | Camiones | ¿Cumple? |
+|---|---:|---:|---:|---:|---|
+| **Segunda vuelta de la flota propia** (recomendada) | **1.847** | 100 % | 252,2 | 6 | sí |
+| Alquilar 3 camiones | 3.541 | 100 % | 242,9 | 9 | sí |
+| Pasar 18 pedidos al día siguiente | 1.918 | 82 % | 278,4 | 6 | no: deja pedidos para mañana |
+| Ensanchar las ventanas de los clientes | (1.239) | 63 % | 164,1 | 6 | no recupera |
+
+- **Alquilar 3 camiones.** Con 3 camiones más, la flota lleva 810 cajas en una vuelta. Uno solo no alcanza: 7 camiones llevan 630 cajas y el día trae 722.
+- **Segunda vuelta de la flota propia.** 3 de 6 camiones vuelven a cargar y salen otra vez; el último vuelve a las 13:22.
+- **Pasar 18 pedidos al día siguiente.** Los postergados (18 pedidos) suman 184 cajas y se entregan al día siguiente en rutas propias (3 camiones): una cota alta del costo, porque mañana podrían compartir ruta. Pero un día normal deja 110 cajas libres: si mañana es normal, tampoco entran sin otra vuelta.
+- **Ensanchar las ventanas de los clientes.** Aun con las 63 ventanas restringidas abiertas de 08:00 a 16:00 quedan fuera 19 pedidos (184 cajas), todos por capacidad: el faltante es de cajas, y abrir ventanas no agrega lugar en los camiones.
+
+Con otros precios (los planes no cambian; solo se valorizan de nuevo; entre paréntesis, la salida que no recupera):
+
+| Precios | Alquilar 3 camiones | Segunda vuelta de la flota propia | Pasar 18 pedidos al día siguiente | Ensanchar las ventanas de los clientes | Recomendada |
+|---|---:|---:|---:|---:|---|
+| supuestos de base | 3.542 | 1.847 | 1.919 | (1.239) | Segunda vuelta de la flota propia |
+| diésel 25 % más caro | 3.766 | 2.081 | 2.177 | (1.391) | Segunda vuelta de la flota propia |
+| diésel 25 % más barato | 3.317 | 1.614 | 1.661 | (1.087) | Segunda vuelta de la flota propia |
+| tripulación al doble | 4.384 | 2.760 | 2.807 | (1.870) | Segunda vuelta de la flota propia |
+| tripulación a la mitad | 3.120 | 1.390 | 1.475 | (923) | Segunda vuelta de la flota propia |
+| alquiler a la mitad | 2.642 | 1.847 | 1.919 | (1.239) | Segunda vuelta de la flota propia |
+| alquiler gratis | 1.742 | 1.847 | 1.919 | (1.239) | Alquilar 3 camiones |
+
+![Costo de cada salida](../docs/img/recuperacion.png)

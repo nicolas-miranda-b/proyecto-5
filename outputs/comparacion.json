@@ -1,0 +1,1850 @@
+{
+  "escenario": {
+    "semilla": 20261128,
+    "clientes": 64,
+    "cajas_totales": 430,
+    "camiones": 6,
+    "capacidad": 90,
+    "servicio_min": 7.0,
+    "jornada_min": 480,
+    "deposito": [
+      -63.1427,
+      -17.77075
+    ],
+    "ventanas": {
+      "mañana": 21,
+      "media mañana": 21,
+      "libre": 22
+    },
+    "red": {
+      "nodos": 23442,
+      "tramos": 24529
+    }
+  },
+  "clientes": [
+    {
+      "cliente": 1,
+      "lon": -63.14917,
+      "lat": -17.78944,
+      "cajas": 10,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 2,
+      "lon": -63.2046,
+      "lat": -17.78518,
+      "cajas": 9,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 3,
+      "lon": -63.13602,
+      "lat": -17.75459,
+      "cajas": 12,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 4,
+      "lon": -63.09638,
+      "lat": -17.73212,
+      "cajas": 3,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 5,
+      "lon": -63.15558,
+      "lat": -17.75585,
+      "cajas": 2,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 6,
+      "lon": -63.1805,
+      "lat": -17.70248,
+      "cajas": 2,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 7,
+      "lon": -63.1868,
+      "lat": -17.79332,
+      "cajas": 4,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 8,
+      "lon": -63.18605,
+      "lat": -17.7981,
+      "cajas": 11,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 9,
+      "lon": -63.19464,
+      "lat": -17.79078,
+      "cajas": 5,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 10,
+      "lon": -63.12716,
+      "lat": -17.79708,
+      "cajas": 12,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 11,
+      "lon": -63.20992,
+      "lat": -17.80703,
+      "cajas": 4,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 12,
+      "lon": -63.19372,
+      "lat": -17.77944,
+      "cajas": 12,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 13,
+      "lon": -63.17766,
+      "lat": -17.77453,
+      "cajas": 11,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 14,
+      "lon": -63.16228,
+      "lat": -17.78898,
+      "cajas": 9,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 15,
+      "lon": -63.14747,
+      "lat": -17.7636,
+      "cajas": 9,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 16,
+      "lon": -63.20573,
+      "lat": -17.79472,
+      "cajas": 7,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 17,
+      "lon": -63.19221,
+      "lat": -17.78966,
+      "cajas": 8,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 18,
+      "lon": -63.16789,
+      "lat": -17.79825,
+      "cajas": 2,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 19,
+      "lon": -63.17645,
+      "lat": -17.72144,
+      "cajas": 12,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 20,
+      "lon": -63.18252,
+      "lat": -17.76874,
+      "cajas": 6,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 21,
+      "lon": -63.20941,
+      "lat": -17.84621,
+      "cajas": 9,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 22,
+      "lon": -63.17952,
+      "lat": -17.75777,
+      "cajas": 9,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 23,
+      "lon": -63.23918,
+      "lat": -17.83592,
+      "cajas": 5,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 24,
+      "lon": -63.17272,
+      "lat": -17.75969,
+      "cajas": 2,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 25,
+      "lon": -63.15071,
+      "lat": -17.72068,
+      "cajas": 5,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 26,
+      "lon": -63.20902,
+      "lat": -17.79589,
+      "cajas": 3,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 27,
+      "lon": -63.19122,
+      "lat": -17.75221,
+      "cajas": 6,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 28,
+      "lon": -63.17161,
+      "lat": -17.78775,
+      "cajas": 6,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 29,
+      "lon": -63.17192,
+      "lat": -17.78538,
+      "cajas": 10,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 30,
+      "lon": -63.18351,
+      "lat": -17.82296,
+      "cajas": 9,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 31,
+      "lon": -63.1825,
+      "lat": -17.79453,
+      "cajas": 3,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 32,
+      "lon": -63.16499,
+      "lat": -17.78229,
+      "cajas": 9,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 33,
+      "lon": -63.18102,
+      "lat": -17.84446,
+      "cajas": 8,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 34,
+      "lon": -63.17884,
+      "lat": -17.78653,
+      "cajas": 9,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 35,
+      "lon": -63.14653,
+      "lat": -17.79956,
+      "cajas": 5,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 36,
+      "lon": -63.20612,
+      "lat": -17.79305,
+      "cajas": 12,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 37,
+      "lon": -63.1558,
+      "lat": -17.80469,
+      "cajas": 2,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 38,
+      "lon": -63.17374,
+      "lat": -17.79226,
+      "cajas": 10,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 39,
+      "lon": -63.21631,
+      "lat": -17.74944,
+      "cajas": 7,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 40,
+      "lon": -63.2153,
+      "lat": -17.79946,
+      "cajas": 2,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 41,
+      "lon": -63.09842,
+      "lat": -17.79091,
+      "cajas": 3,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 42,
+      "lon": -63.17854,
+      "lat": -17.75799,
+      "cajas": 3,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 43,
+      "lon": -63.16571,
+      "lat": -17.79098,
+      "cajas": 6,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 44,
+      "lon": -63.16299,
+      "lat": -17.76691,
+      "cajas": 7,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 45,
+      "lon": -63.17199,
+      "lat": -17.78551,
+      "cajas": 9,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 46,
+      "lon": -63.21082,
+      "lat": -17.83425,
+      "cajas": 3,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 47,
+      "lon": -63.22114,
+      "lat": -17.75363,
+      "cajas": 3,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 48,
+      "lon": -63.20381,
+      "lat": -17.77202,
+      "cajas": 9,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 49,
+      "lon": -63.17562,
+      "lat": -17.75032,
+      "cajas": 3,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 50,
+      "lon": -63.17453,
+      "lat": -17.79511,
+      "cajas": 7,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 51,
+      "lon": -63.19376,
+      "lat": -17.77957,
+      "cajas": 9,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 52,
+      "lon": -63.16088,
+      "lat": -17.80436,
+      "cajas": 3,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 53,
+      "lon": -63.23466,
+      "lat": -17.8675,
+      "cajas": 3,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 54,
+      "lon": -63.18716,
+      "lat": -17.76362,
+      "cajas": 10,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 55,
+      "lon": -63.17696,
+      "lat": -17.82561,
+      "cajas": 12,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 56,
+      "lon": -63.16028,
+      "lat": -17.76417,
+      "cajas": 11,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 57,
+      "lon": -63.18472,
+      "lat": -17.771,
+      "cajas": 2,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 58,
+      "lon": -63.13855,
+      "lat": -17.80125,
+      "cajas": 6,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 59,
+      "lon": -63.21661,
+      "lat": -17.74987,
+      "cajas": 9,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 60,
+      "lon": -63.25569,
+      "lat": -17.78172,
+      "cajas": 6,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 61,
+      "lon": -63.15713,
+      "lat": -17.82865,
+      "cajas": 3,
+      "ventana_min": [
+        120,
+        300
+      ]
+    },
+    {
+      "cliente": 62,
+      "lon": -63.18323,
+      "lat": -17.79766,
+      "cajas": 4,
+      "ventana_min": [
+        0,
+        480
+      ]
+    },
+    {
+      "cliente": 63,
+      "lon": -63.22681,
+      "lat": -17.80326,
+      "cajas": 10,
+      "ventana_min": [
+        0,
+        180
+      ]
+    },
+    {
+      "cliente": 64,
+      "lon": -63.20039,
+      "lat": -17.80511,
+      "cajas": 8,
+      "ventana_min": [
+        0,
+        180
+      ]
+    }
+  ],
+  "sin_ventanas": {
+    "antes": {
+      "nombre": "antes (zonas fijas)",
+      "km": 226.5,
+      "horas": 14.6,
+      "manejo_horas": 7.09,
+      "espera_horas": 0.0,
+      "camiones": 6,
+      "ruta_mas_larga_min": 183.6,
+      "sobrecargadas": 1,
+      "cajas_de_mas": 19,
+      "ventanas_incumplidas": null,
+      "solver": null,
+      "rutas": [
+        {
+          "camion": 1,
+          "paradas": [
+            17,
+            9,
+            2,
+            36,
+            16,
+            26,
+            40,
+            11,
+            64,
+            63,
+            23,
+            53
+          ],
+          "salida_min": 0.0,
+          "km": 48.3,
+          "min": 168.2,
+          "manejo_min": 84.2,
+          "espera_min": 0.0,
+          "carga": 76,
+          "sobrecarga": 0,
+          "tardias": null,
+          "llegadas_min": [
+            14.7,
+            22.6,
+            32.4,
+            41.9,
+            49.4,
+            57.3,
+            66.2,
+            75.0,
+            85.1,
+            99.4,
+            116.1,
+            131.6
+          ]
+        },
+        {
+          "camion": 2,
+          "paradas": [
+            55,
+            30,
+            33,
+            46,
+            21,
+            7,
+            8,
+            62,
+            31,
+            61
+          ],
+          "salida_min": 0.0,
+          "km": 39.7,
+          "min": 145.6,
+          "manejo_min": 75.6,
+          "espera_min": 0.0,
+          "carga": 66,
+          "sobrecarga": 0,
+          "tardias": null,
+          "llegadas_min": [
+            12.0,
+            20.7,
+            33.3,
+            47.5,
+            58.7,
+            81.0,
+            89.1,
+            96.9,
+            105.2,
+            124.8
+          ]
+        },
+        {
+          "camion": 3,
+          "paradas": [
+            1,
+            35,
+            58,
+            37,
+            52,
+            18,
+            43,
+            14,
+            29,
+            45,
+            28,
+            38,
+            50,
+            34,
+            10,
+            41
+          ],
+          "salida_min": 0.0,
+          "km": 34.7,
+          "min": 183.6,
+          "manejo_min": 71.6,
+          "espera_min": 0.0,
+          "carga": 109,
+          "sobrecarga": 19,
+          "tardias": null,
+          "llegadas_min": [
+            4.7,
+            14.2,
+            23.1,
+            34.4,
+            43.2,
+            53.4,
+            62.3,
+            70.8,
+            80.3,
+            87.4,
+            94.9,
+            103.3,
+            111.6,
+            122.3,
+            144.4,
+            160.3
+          ]
+        },
+        {
+          "camion": 4,
+          "paradas": [
+            15,
+            5,
+            56,
+            44,
+            32,
+            3,
+            4
+          ],
+          "salida_min": 0.0,
+          "km": 24.1,
+          "min": 97.9,
+          "manejo_min": 48.9,
+          "espera_min": 0.0,
+          "carga": 53,
+          "sobrecarga": 0,
+          "tardias": null,
+          "llegadas_min": [
+            2.5,
+            11.7,
+            21.1,
+            29.1,
+            40.0,
+            56.7,
+            75.0
+          ]
+        },
+        {
+          "camion": 5,
+          "paradas": [
+            49,
+            27,
+            54,
+            57,
+            20,
+            42,
+            22,
+            24,
+            13,
+            19,
+            25,
+            6
+          ],
+          "salida_min": 0.0,
+          "km": 43.7,
+          "min": 167.4,
+          "manejo_min": 83.4,
+          "espera_min": 0.0,
+          "carga": 71,
+          "sobrecarga": 0,
+          "tardias": null,
+          "llegadas_min": [
+            7.6,
+            17.0,
+            28.1,
+            37.7,
+            45.4,
+            54.6,
+            61.9,
+            71.0,
+            83.5,
+            104.5,
+            119.9,
+            139.0
+          ]
+        },
+        {
+          "camion": 6,
+          "paradas": [
+            12,
+            51,
+            48,
+            39,
+            59,
+            47,
+            60
+          ],
+          "salida_min": 0.0,
+          "km": 35.9,
+          "min": 110.8,
+          "manejo_min": 61.8,
+          "espera_min": 0.0,
+          "carga": 55,
+          "sobrecarga": 0,
+          "tardias": null,
+          "llegadas_min": [
+            13.6,
+            20.6,
+            31.7,
+            45.8,
+            52.9,
+            61.5,
+            79.3
+          ]
+        }
+      ]
+    },
+    "despues": {
+      "nombre": "después (CVRP)",
+      "km": 169.8,
+      "horas": 13.0,
+      "manejo_horas": 5.56,
+      "espera_horas": 0.0,
+      "camiones": 5,
+      "ruta_mas_larga_min": 179.9,
+      "sobrecargadas": 0,
+      "cajas_de_mas": 0,
+      "ventanas_incumplidas": null,
+      "solver": {
+        "modelo": "CVRP",
+        "primera_solucion": "PATH_CHEAPEST_ARC",
+        "metaheuristica": "GUIDED_LOCAL_SEARCH",
+        "limite_soluciones": 5000,
+        "costo_fijo_camion_min": 0.0,
+        "estado": "éxito",
+        "corte": "soluciones",
+        "objetivo_min": 782.27
+      },
+      "rutas": [
+        {
+          "camion": 1,
+          "paradas": [
+            32,
+            34,
+            17,
+            9,
+            36,
+            16,
+            26,
+            63,
+            40,
+            11,
+            30,
+            55
+          ],
+          "salida_min": 0.0,
+          "km": 26.8,
+          "min": 132.7,
+          "manejo_min": 48.7,
+          "espera_min": 0.0,
+          "carga": 90,
+          "sobrecarga": 0,
+          "tardias": null,
+          "llegadas_min": [
+            6.3,
+            17.5,
+            28.7,
+            36.6,
+            47.0,
+            54.5,
+            62.4,
+            73.9,
+            84.1,
+            92.9,
+            105.1,
+            113.7
+          ]
+        },
+        {
+          "camion": 2,
+          "paradas": [
+            5,
+            49,
+            27,
+            39,
+            59,
+            47,
+            60,
+            2,
+            48,
+            12,
+            51,
+            57,
+            54,
+            24
+          ],
+          "salida_min": 0.0,
+          "km": 35.7,
+          "min": 162.0,
+          "manejo_min": 64.0,
+          "espera_min": 0.0,
+          "carga": 89,
+          "sobrecarga": 0,
+          "tardias": null,
+          "llegadas_min": [
+            4.6,
+            14.8,
+            24.2,
+            36.2,
+            43.4,
+            52.0,
+            69.8,
+            86.9,
+            97.3,
+            108.3,
+            115.4,
+            124.9,
+            134.5,
+            145.7
+          ]
+        },
+        {
+          "camion": 3,
+          "paradas": [
+            3,
+            4,
+            25,
+            6,
+            19,
+            42,
+            22,
+            20,
+            13,
+            44,
+            56,
+            15
+          ],
+          "salida_min": 0.0,
+          "km": 39.5,
+          "min": 169.5,
+          "manejo_min": 85.5,
+          "espera_min": 0.0,
+          "carga": 90,
+          "sobrecarga": 0,
+          "tardias": null,
+          "llegadas_min": [
+            4.6,
+            23.0,
+            46.0,
+            65.1,
+            87.1,
+            103.6,
+            110.9,
+            120.3,
+            129.7,
+            140.9,
+            148.8,
+            160.0
+          ]
+        },
+        {
+          "camion": 4,
+          "paradas": [
+            1,
+            61,
+            33,
+            46,
+            21,
+            53,
+            23,
+            64,
+            7,
+            8,
+            62,
+            31,
+            38,
+            43
+          ],
+          "salida_min": 0.0,
+          "km": 42.2,
+          "min": 179.9,
+          "manejo_min": 81.9,
+          "espera_min": 0.0,
+          "carga": 87,
+          "sobrecarga": 0,
+          "tardias": null,
+          "llegadas_min": [
+            4.7,
+            21.4,
+            36.5,
+            50.8,
+            62.0,
+            79.3,
+            94.9,
+            110.3,
+            121.0,
+            129.2,
+            137.0,
+            145.2,
+            155.3,
+            165.0
+          ]
+        },
+        {
+          "camion": 5,
+          "paradas": [
+            41,
+            10,
+            58,
+            35,
+            37,
+            52,
+            18,
+            50,
+            28,
+            45,
+            29,
+            14
+          ],
+          "salida_min": 0.0,
+          "km": 25.6,
+          "min": 137.6,
+          "manejo_min": 53.6,
+          "espera_min": 0.0,
+          "carga": 74,
+          "sobrecarga": 0,
+          "tardias": null,
+          "llegadas_min": [
+            16.2,
+            32.2,
+            43.7,
+            52.6,
+            62.0,
+            70.8,
+            81.1,
+            90.2,
+            99.2,
+            106.8,
+            113.8,
+            123.3
+          ]
+        }
+      ]
+    },
+    "ahorro": {
+      "km": 56.7,
+      "km_pct": 25.0,
+      "horas": 1.6,
+      "horas_pct": 11.0,
+      "camiones": 1,
+      "ruta_mas_larga_min": 4
+    }
+  },
+  "con_ventanas": {
+    "antes": {
+      "nombre": "antes (zonas fijas, evaluado con ventanas)",
+      "km": 226.5,
+      "horas": 14.6,
+      "manejo_horas": 7.09,
+      "espera_horas": 0.0,
+      "camiones": 6,
+      "ruta_mas_larga_min": 183.6,
+      "sobrecargadas": 1,
+      "cajas_de_mas": 19,
+      "ventanas_incumplidas": 2,
+      "solver": null,
+      "rutas": [
+        {
+          "camion": 1,
+          "paradas": [
+            17,
+            9,
+            2,
+            36,
+            16,
+            26,
+            40,
+            11,
+            64,
+            63,
+            23,
+            53
+          ],
+          "salida_min": 87.6,
+          "km": 48.3,
+          "min": 168.2,
+          "manejo_min": 84.2,
+          "espera_min": 0.0,
+          "carga": 76,
+          "sobrecarga": 0,
+          "tardias": [
+            63,
+            53
+          ],
+          "llegadas_min": [
+            102.3,
+            110.1,
+            120.0,
+            129.5,
+            137.0,
+            144.9,
+            153.8,
+            162.6,
+            172.7,
+            186.9,
+            203.7,
+            219.2
+          ]
+        },
+        {
+          "camion": 2,
+          "paradas": [
+            55,
+            30,
+            33,
+            46,
+            21,
+            7,
+            8,
+            62,
+            31,
+            61
+          ],
+          "salida_min": 72.5,
+          "km": 39.7,
+          "min": 145.6,
+          "manejo_min": 75.6,
+          "espera_min": 0.0,
+          "carga": 66,
+          "sobrecarga": 0,
+          "tardias": [],
+          "llegadas_min": [
+            84.5,
+            93.1,
+            105.7,
+            120.0,
+            131.2,
+            153.4,
+            161.6,
+            169.4,
+            177.7,
+            197.2
+          ]
+        },
+        {
+          "camion": 3,
+          "paradas": [
+            1,
+            35,
+            58,
+            37,
+            52,
+            18,
+            43,
+            14,
+            29,
+            45,
+            28,
+            38,
+            50,
+            34,
+            10,
+            41
+          ],
+          "salida_min": 96.9,
+          "km": 34.7,
+          "min": 183.6,
+          "manejo_min": 71.6,
+          "espera_min": 0.0,
+          "carga": 109,
+          "sobrecarga": 19,
+          "tardias": [],
+          "llegadas_min": [
+            101.6,
+            111.1,
+            120.0,
+            131.3,
+            140.1,
+            150.4,
+            159.3,
+            167.7,
+            177.2,
+            184.3,
+            191.8,
+            200.2,
+            208.5,
+            219.2,
+            241.3,
+            257.3
+          ]
+        },
+        {
+          "camion": 4,
+          "paradas": [
+            15,
+            5,
+            56,
+            44,
+            32,
+            3,
+            4
+          ],
+          "salida_min": 117.5,
+          "km": 24.1,
+          "min": 97.9,
+          "manejo_min": 48.9,
+          "espera_min": 0.0,
+          "carga": 53,
+          "sobrecarga": 0,
+          "tardias": [],
+          "llegadas_min": [
+            120.0,
+            129.2,
+            138.6,
+            146.6,
+            157.5,
+            174.1,
+            192.5
+          ]
+        },
+        {
+          "camion": 5,
+          "paradas": [
+            49,
+            27,
+            54,
+            57,
+            20,
+            42,
+            22,
+            24,
+            13,
+            19,
+            25,
+            6
+          ],
+          "salida_min": 103.0,
+          "km": 43.7,
+          "min": 167.4,
+          "manejo_min": 83.4,
+          "espera_min": 0.0,
+          "carga": 71,
+          "sobrecarga": 0,
+          "tardias": [],
+          "llegadas_min": [
+            110.6,
+            120.0,
+            131.1,
+            140.7,
+            148.4,
+            157.6,
+            164.9,
+            174.0,
+            186.5,
+            207.6,
+            223.0,
+            242.1
+          ]
+        },
+        {
+          "camion": 6,
+          "paradas": [
+            12,
+            51,
+            48,
+            39,
+            59,
+            47,
+            60
+          ],
+          "salida_min": 67.1,
+          "km": 35.9,
+          "min": 110.8,
+          "manejo_min": 61.8,
+          "espera_min": 0.0,
+          "carga": 55,
+          "sobrecarga": 0,
+          "tardias": [],
+          "llegadas_min": [
+            80.7,
+            87.7,
+            98.8,
+            112.9,
+            120.0,
+            128.6,
+            146.4
+          ]
+        }
+      ]
+    },
+    "despues_sin_ventanas": {
+      "nombre": "después (CVRP sin ventanas, evaluado con ventanas)",
+      "km": 169.8,
+      "horas": 13.0,
+      "manejo_horas": 5.56,
+      "espera_horas": 0.0,
+      "camiones": 5,
+      "ruta_mas_larga_min": 179.9,
+      "sobrecargadas": 0,
+      "cajas_de_mas": 0,
+      "ventanas_incumplidas": 10,
+      "solver": {
+        "modelo": "CVRP",
+        "primera_solucion": "PATH_CHEAPEST_ARC",
+        "metaheuristica": "GUIDED_LOCAL_SEARCH",
+        "limite_soluciones": 5000,
+        "costo_fijo_camion_min": 0.0,
+        "estado": "éxito",
+        "corte": "soluciones",
+        "objetivo_min": 782.27
+      },
+      "rutas": [
+        {
+          "camion": 1,
+          "paradas": [
+            32,
+            34,
+            17,
+            9,
+            36,
+            16,
+            26,
+            63,
+            40,
+            11,
+            30,
+            55
+          ],
+          "salida_min": 102.5,
+          "km": 26.8,
+          "min": 132.7,
+          "manejo_min": 48.7,
+          "espera_min": 0.0,
+          "carga": 90,
+          "sobrecarga": 0,
+          "tardias": [],
+          "llegadas_min": [
+            108.7,
+            120.0,
+            131.2,
+            139.0,
+            149.4,
+            157.0,
+            164.8,
+            176.3,
+            186.5,
+            195.3,
+            207.5,
+            216.2
+          ]
+        },
+        {
+          "camion": 2,
+          "paradas": [
+            5,
+            49,
+            27,
+            39,
+            59,
+            47,
+            60,
+            2,
+            48,
+            12,
+            51,
+            57,
+            54,
+            24
+          ],
+          "salida_min": 95.8,
+          "km": 35.7,
+          "min": 162.0,
+          "manejo_min": 64.0,
+          "espera_min": 0.0,
+          "carga": 89,
+          "sobrecarga": 0,
+          "tardias": [
+            12,
+            51,
+            57
+          ],
+          "llegadas_min": [
+            100.4,
+            110.6,
+            120.0,
+            132.1,
+            139.2,
+            147.8,
+            165.6,
+            182.7,
+            193.2,
+            204.2,
+            211.2,
+            220.8,
+            230.4,
+            241.5
+          ]
+        },
+        {
+          "camion": 3,
+          "paradas": [
+            3,
+            4,
+            25,
+            6,
+            19,
+            42,
+            22,
+            20,
+            13,
+            44,
+            56,
+            15
+          ],
+          "salida_min": 97.0,
+          "km": 39.5,
+          "min": 169.5,
+          "manejo_min": 85.5,
+          "espera_min": 0.0,
+          "carga": 90,
+          "sobrecarga": 0,
+          "tardias": [
+            22,
+            44,
+            56
+          ],
+          "llegadas_min": [
+            101.6,
+            120.0,
+            143.0,
+            162.1,
+            184.1,
+            200.6,
+            207.9,
+            217.3,
+            226.7,
+            237.9,
+            245.8,
+            257.0
+          ]
+        },
+        {
+          "camion": 4,
+          "paradas": [
+            1,
+            61,
+            33,
+            46,
+            21,
+            53,
+            23,
+            64,
+            7,
+            8,
+            62,
+            31,
+            38,
+            43
+          ],
+          "salida_min": 98.6,
+          "km": 42.2,
+          "min": 179.9,
+          "manejo_min": 81.9,
+          "espera_min": 0.0,
+          "carga": 87,
+          "sobrecarga": 0,
+          "tardias": [
+            64,
+            7,
+            8
+          ],
+          "llegadas_min": [
+            103.3,
+            120.0,
+            135.1,
+            149.4,
+            160.6,
+            177.9,
+            193.4,
+            208.8,
+            219.6,
+            227.7,
+            235.6,
+            243.8,
+            253.9,
+            263.6
+          ]
+        },
+        {
+          "camion": 5,
+          "paradas": [
+            41,
+            10,
+            58,
+            35,
+            37,
+            52,
+            18,
+            50,
+            28,
+            45,
+            29,
+            14
+          ],
+          "salida_min": 87.8,
+          "km": 25.6,
+          "min": 137.6,
+          "manejo_min": 53.6,
+          "espera_min": 0.0,
+          "carga": 74,
+          "sobrecarga": 0,
+          "tardias": [
+            14
+          ],
+          "llegadas_min": [
+            104.0,
+            120.0,
+            131.5,
+            140.3,
+            149.8,
+            158.6,
+            168.8,
+            177.9,
+            187.0,
+            194.5,
+            201.6,
+            211.1
+          ]
+        }
+      ]
+    },
+    "despues": {
+      "nombre": "después (CVRP con ventanas)",
+      "km": 176.2,
+      "horas": 13.3,
+      "manejo_horas": 5.8,
+      "espera_horas": 0.0,
+      "camiones": 5,
+      "ruta_mas_larga_min": 221.6,
+      "sobrecargadas": 0,
+      "cajas_de_mas": 0,
+      "ventanas_incumplidas": 0,
+      "solver": {
+        "modelo": "CVRPTW",
+        "primera_solucion": "PATH_CHEAPEST_ARC",
+        "metaheuristica": "GUIDED_LOCAL_SEARCH",
+        "limite_soluciones": 5000,
+        "costo_fijo_camion_min": 0.0,
+        "estado": "éxito",
+        "corte": "soluciones",
+        "objetivo_min": 796.45
+      },
+      "rutas": [
+        {
+          "camion": 1,
+          "paradas": [
+            52,
+            62,
+            8,
+            7,
+            64,
+            23,
+            53,
+            21,
+            46,
+            33,
+            61,
+            37,
+            35,
+            58,
+            10,
+            41
+          ],
+          "salida_min": 11.0,
+          "km": 55.3,
+          "min": 221.6,
+          "manejo_min": 109.6,
+          "espera_min": 0.0,
+          "carga": 89,
+          "sobrecarga": 0,
+          "tardias": [],
+          "llegadas_min": [
+            20.3,
+            33.8,
+            41.6,
+            49.8,
+            60.5,
+            75.9,
+            91.5,
+            108.8,
+            120.0,
+            134.3,
+            149.4,
+            163.6,
+            173.1,
+            181.9,
+            193.4,
+            209.4
+          ]
+        },
+        {
+          "camion": 2,
+          "paradas": [
+            44,
+            13,
+            51,
+            12,
+            48,
+            2,
+            60,
+            47,
+            59,
+            39,
+            27
+          ],
+          "salida_min": 61.4,
+          "km": 33.7,
+          "min": 138.3,
+          "manejo_min": 61.3,
+          "espera_min": 0.0,
+          "carga": 88,
+          "sobrecarga": 0,
+          "tardias": [],
+          "llegadas_min": [
+            68.9,
+            80.0,
+            91.5,
+            98.5,
+            109.5,
+            120.0,
+            137.1,
+            154.9,
+            163.5,
+            170.6,
+            182.7
+          ]
+        },
+        {
+          "camion": 3,
+          "paradas": [
+            55,
+            30,
+            11,
+            40,
+            63,
+            26,
+            16,
+            36,
+            9,
+            17,
+            31,
+            34
+          ],
+          "salida_min": 78.3,
+          "km": 28.3,
+          "min": 136.1,
+          "manejo_min": 52.1,
+          "espera_min": 0.0,
+          "carga": 84,
+          "sobrecarga": 0,
+          "tardias": [],
+          "llegadas_min": [
+            90.3,
+            99.0,
+            111.2,
+            120.0,
+            130.2,
+            141.7,
+            149.6,
+            157.1,
+            167.5,
+            175.3,
+            186.4,
+            197.0
+          ]
+        },
+        {
+          "camion": 4,
+          "paradas": [
+            3,
+            5,
+            56,
+            24,
+            20,
+            57,
+            54,
+            22,
+            42,
+            49,
+            19,
+            6,
+            25,
+            4
+          ],
+          "salida_min": 82.4,
+          "km": 43.7,
+          "min": 194.1,
+          "manejo_min": 96.1,
+          "espera_min": 0.0,
+          "carga": 82,
+          "sobrecarga": 0,
+          "tardias": [],
+          "llegadas_min": [
+            87.0,
+            100.4,
+            109.8,
+            120.0,
+            130.4,
+            138.1,
+            147.7,
+            157.9,
+            165.2,
+            174.7,
+            189.5,
+            211.6,
+            230.6,
+            253.7
+          ]
+        },
+        {
+          "camion": 5,
+          "paradas": [
+            1,
+            14,
+            43,
+            18,
+            50,
+            38,
+            28,
+            45,
+            29,
+            32,
+            15
+          ],
+          "salida_min": 95.2,
+          "km": 15.2,
+          "min": 105.7,
+          "manejo_min": 28.7,
+          "espera_min": 0.0,
+          "carga": 87,
+          "sobrecarga": 0,
+          "tardias": [],
+          "llegadas_min": [
+            99.9,
+            111.5,
+            120.0,
+            128.9,
+            138.0,
+            146.3,
+            154.7,
+            162.2,
+            169.2,
+            178.5,
+            191.4
+          ]
+        }
+      ]
+    },
+    "ahorro": {
+      "km": 50.3,
+      "km_pct": 22.2,
+      "horas": 1.3,
+      "horas_pct": 8.9,
+      "camiones": 1,
+      "ruta_mas_larga_min": -38
+    }
+  }
+}
