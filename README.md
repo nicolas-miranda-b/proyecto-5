@@ -1,6 +1,6 @@
 # Ruteo de reparto en Santa Cruz: cuánto cuesta un día y qué hacer cuando la flota no alcanza
 
-[![CI](https://github.com/nicolas-miranda-b/proyecto-5/actions/workflows/ci.yml/badge.svg)](https://github.com/nicolas-miranda-b/proyecto-5/actions/workflows/ci.yml) · **Demo interactiva:** <https://nicolas-miranda-b.github.io/proyectos/ruteo/>
+[![CI](https://github.com/nicolas-miranda-b/ruteo-reparto/actions/workflows/ci.yml/badge.svg)](https://github.com/nicolas-miranda-b/ruteo-reparto/actions/workflows/ci.yml) · **Demo interactiva:** <https://nicolas-miranda-b.github.io/proyectos/ruteo/>
 
 > **In English.** A portfolio case on last-mile delivery in Santa Cruz de la Sierra, Bolivia, built
 > on the city's real road network (OpenStreetMap). On a simulated day of 64 deliveries, routing the
@@ -20,7 +20,7 @@
 > `make reproducir`.
 
 **Demo:** <https://nicolas-miranda-b.github.io/proyectos/ruteo/> ·
-**Código:** `git clone https://github.com/nicolas-miranda-b/proyecto-5` ·
+**Código:** `git clone https://github.com/nicolas-miranda-b/ruteo-reparto` ·
 **Unidades:** bolivianos (Bs) por día, km y horas; horizonte: **un día de reparto** (08:00 a 16:00),
 salvo el combustible (90 días).
 
@@ -356,8 +356,8 @@ de cargas para revisar. El valor se mide contra una línea base de las semanas p
 Requiere Python 3.12. Las dependencias tienen versión fija en `pyproject.toml`.
 
 ```bash
-git clone https://github.com/nicolas-miranda-b/proyecto-5
-cd proyecto-5
+git clone https://github.com/nicolas-miranda-b/ruteo-reparto
+cd ruteo-reparto
 python3.12 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 make check        # ruff (lint y formato), mypy estricto y pytest: unos 20 segundos
