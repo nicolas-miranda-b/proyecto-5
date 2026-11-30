@@ -19,8 +19,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/nicolas-miranda-b/proyecto-5"
-Repository = "https://github.com/nicolas-miranda-b/proyecto-5"
+Homepage = "https://github.com/nicolas-miranda-b/ruteo-reparto"
+Repository = "https://github.com/nicolas-miranda-b/ruteo-reparto"
 Demo = "https://nicolas-miranda-b.github.io/proyectos/ruteo/"
 
 [project.optional-dependencies]
