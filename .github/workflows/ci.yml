@@ -29,7 +29,7 @@ jobs:
       - name: Lint, formato, tipos y pruebas
         run: make check
 
-      # El cálculo completo (tres días de reparto y el control de combustible) tarda unos dos minutos.
+      # El cálculo completo (tres días de reparto, la calidad del plan, su robustez y el combustible) tarda unos tres minutos.
       - name: Reproducir (build + report + export-web)
         run: make reproducir
 

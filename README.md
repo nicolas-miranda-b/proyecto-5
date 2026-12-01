@@ -14,7 +14,13 @@
 > three trucks it would take; postponing 16 orders costs more (Bs 1,920) and serves only 84 % on
 > time, and widening time windows cannot fix a lack of boxes. The second trip is cheap here because
 > the simulated routes are short; with longer ones it would mean overtime. A separate module flags
-> abnormal diesel use per truck with a robust z-score. Depot, customers, loads,
+> abnormal diesel use per truck with a robust z-score. Against classic heuristics and a
+> linear-programming lower bound, the OR-Tools plan drives **at most 4.3 % more than the optimum**
+> (savings and nearest-neighbour heuristics: 14 % to 30 %). Simulating 2,000 days with variable traffic
+> and service times, the recommended plan is late **1.8 times a day**; planning with 30-minute buffers
+> cuts that to **0.02 at the same cost**. A CUSUM chart on top of the z-score catches **82 % of
+> sustained 5 % fuel increases** (z-score alone: 20 %), at 5.0 instead of 1.9 false alarms per
+> 1,000 truck-days. Depot, customers, loads,
 > fleet, fuel data and crew and rental costs are **simulated or assumed** and labelled as such; only
 > the road network and the diesel price are real. Everything is deterministic and reproducible with
 > `make reproducir`.
@@ -47,6 +53,13 @@ sale con 5 camiones en lugar de 6, recorre 50 km menos, cuesta Bs 242 menos por 
 entrega todo dentro del horario de cada cliente; el plan por zonas sale con un camión sobrecargado y
 deja 5 pedidos sin entregar a tiempo.
 
+**Y planificarlo con 30 minutos de holgura.** Con tráfico y atenciones que varían como en un día
+real (supuestos), el plan publicado llegaría tarde a 1,8 clientes por día, casi siempre a los últimos de
+la mañana, que el plan deja a minutos de su cierre. Resolverlo con las ventanas cerradas 30 minutos
+antes cuesta lo mismo (Bs 1.222) y baja las entregas tarde a 0,02 por día. Y el plan es bueno de
+verdad, no solo mejor que las zonas fijas: maneja a lo sumo 4,3 % más que el óptimo (sin ventanas),
+y frente a la mejor heurística que respeta los horarios ahorra Bs 134 por día.
+
 **El día que no alcanza: una segunda vuelta planificada, con la flota propia.** Con 100 pedidos
 (722 cajas) y 540 cajas de capacidad en una vuelta, no hay plan de una vuelta que lo entregue todo:
 faltan 182 cajas y quedan fuera, como mínimo, 16 pedidos. Que 3 de los 6 camiones vuelvan a cargar y
@@ -61,8 +74,10 @@ La segunda vuelta sale barata porque las vueltas de este día simulado son corta
 media a tres, y el último camión vuelve a las 13:22 con la jornada hasta las 16:00. Con rutas más largas, la
 segunda vuelta pasaría a horas extra y la cuenta podría cambiar: con datos reales, se mide.
 
-**Combustible: revisar cada día las alertas del detector.** Marca 9 de 11 faltantes simulados el
-mismo día y el ralentí desde su primer día, con 4 falsas alarmas en 1.064 días-camión.
+**Combustible: revisar cada día las alertas del detector, y sumarle un CUSUM.** El z robusto marca
+9 de 11 faltantes simulados el mismo día y el ralentí desde su primer día, con 4 falsas alarmas en
+1.064 días-camión. Pero un alza de 5 % sostenida dos semanas casi no la ve (20 % de las sembradas);
+con un CUSUM encima, 82 %, a cambio de 5,0 falsas alarmas cada 1.000 días en lugar de 1,9.
 
 <!-- cifras:inicio (lo escribe `python -m ruteo report`; no editar a mano) -->
 Un día de reparto, en bolivianos por día. Flota: 6 camiones de 90 cajas.
@@ -93,25 +108,46 @@ Un día de reparto, en bolivianos por día. Flota: 6 camiones de 90 cajas.
 > tales. Sirve para mostrar el método y el orden de magnitud, no como promesa de ahorro para una
 > empresa en particular.
 
-## Recorrido de 3 minutos
+## Galería
 
-1. **La recomendación y las tablas de arriba** (40 s): qué hacer el día normal y el día que no
-   alcanza, en Bs por día y entregas a tiempo.
-2. **Los tres días** (40 s), [`docs/img/escenarios.png`](docs/img/escenarios.png): el costo y las
-   entregas a tiempo del plan manual (gris) y del optimizado (azul). Mirar dónde cae el gris en el
-   panel derecho.
-3. **Las salidas del día sin solución** (40 s), [`docs/img/recuperacion.png`](docs/img/recuperacion.png):
-   de la más barata que cumple a la que no recupera. La azul es la recomendada.
-4. **Las rutas** (30 s), [`docs/img/mapa_rutas.png`](docs/img/mapa_rutas.png): un panel por camión.
-   Arriba, el camión con 19 cajas de más del plan por zonas; abajo, el plan recomendado (con
-   ventanas) y el camión que queda libre.
-5. **El combustible** (20 s), [`docs/img/consumo_U-08.png`](docs/img/consumo_U-08.png): el ralentí
-   marcado desde su primer día.
-6. **Los límites** (10 s), [más abajo](#límites): qué no está en el modelo.
+Cada figura sale de `make reproducir` (`python -m ruteo report`), con los datos de `outputs/`.
 
+**Los tres días: costo y entregas a tiempo del plan manual (gris) y del optimizado (azul).**
 ![Costo del día y entregas a tiempo en los tres días](docs/img/escenarios.png)
 
+**El día que no alcanza: cada salida, de la más barata que cumple a la que no recupera.**
 ![Costo de cada salida del día sin solución](docs/img/recuperacion.png)
+
+**Qué tan bueno es el plan: siete maneras de armar el mismo día contra una cota inferior.** Las
+heurísticas que caben en una planilla quedan entre 14 % y 30 % por encima de la cota; OR-Tools, a lo
+sumo 4,3 %.
+![Manejo de cada método contra la cota inferior](docs/img/metodos.png)
+
+**El día de cada camión, con las atenciones que empiezan a menos de 10 minutos del cierre.**
+![Horario de cada camión del plan recomendado](docs/img/gantt.png)
+
+**Robustez: cuánto llega tarde el plan cuando el día no sale como en la planilla, con y sin
+holgura.**
+![Probabilidad de llegar tarde por parada y entregas tarde por día](docs/img/robustez.png)
+
+**Las rutas: un panel por camión, antes (zonas fijas) y después (el plan recomendado).**
+![Rutas antes y después, un panel por camión](docs/img/mapa_rutas.png)
+
+**Combustible: qué detecta cada detector según el tamaño de la anomalía sembrada.**
+![Detección según el tamaño de la anomalía](docs/img/deteccion_por_tamano.png)
+
+**Combustible: el z robusto y el CUSUM de la unidad con ralentí.**
+![z robusto y CUSUM de U-08](docs/img/control_cusum.png)
+
+## Qué técnica se usa y por qué
+
+| Pregunta | Técnica | Por qué esa |
+|---|---|---|
+| ¿Cómo se arman las rutas? | CVRP con ventanas horarias en OR-Tools (búsqueda local guiada, cortada por cantidad de soluciones) | Capacidad, horarios y jornada en un mismo modelo; el corte por soluciones da el mismo plan en cualquier máquina |
+| ¿Qué pasa el día que no entra? | Disyunciones arrancadas desde un empaquetado exacto, nodos de recarga para la segunda vuelta | El solver devuelve un plan y dice qué queda fuera y por qué, en lugar de no devolver nada |
+| ¿Es bueno el plan, o solo mejor que el de hoy? | Heurísticas clásicas (vecino, Clarke y Wright, Solomon) y una **cota inferior** por programación lineal con cortes de capacidad (GLOP) | La cota acota lo que falta para el óptimo sin resolverlo; las heurísticas son una línea base más dura que las zonas fijas |
+| ¿Aguanta el plan un día real? | **Simulación de Monte Carlo** de viajes y atenciones (2.000 días) y planes con **holgura** | Un plan con tiempos fijos no dice cuánto riesgo tiene cada parada; la simulación sí, y la holgura lo baja |
+| ¿Qué consumos revisar? | z robusto (mediana y MAD) por camión y un **CUSUM** encima, validados con anomalías sembradas | El z ve picos; el CUSUM, alzas chicas y sostenidas. Sembrar anomalías de tamaño conocido mide qué ve cada uno |
 
 ## Datos y licencias
 
@@ -230,13 +266,11 @@ día (−22,2 %) y un camión. En diésel solo, los 50,3 km del plan con ventana
 por día, unos Bs 55.900 al año en 300 días de reparto; con las horas de chofer y ayudante, el ahorro
 es de Bs 242 por día, unos Bs 72.600 al año.
 
-![Rutas antes y después, un panel por camión](docs/img/mapa_rutas.png)
-
 ![Kilómetros, horas en ruta y camiones por plan](docs/img/comparacion_barras.png)
 
 ## Validación
 
-Lo comprueban las pruebas (`make check`: 55, en segundos, sobre una grilla de calles chica):
+Lo comprueban las pruebas (`make check`: 76, sobre una grilla de calles chica):
 
 - **Cada pedido una vez o declarado fuera**, en el día de demanda alta con una y con dos vueltas.
 - **Capacidad, ventanas y jornada** se respetan en todo lo que se entrega, y cada segunda vuelta
@@ -260,6 +294,19 @@ Lo comprueban las pruebas (`make check`: 55, en segundos, sobre una grilla de ca
 - **Determinismo**: dos corridas de `build` escriben archivos idénticos byte a byte, y dos corridas
   de los días de demanda alta dan los mismos resultados.
 - El costo, las horas extra y las entregas a tiempo se recalculan a mano en las pruebas.
+- **La cota no pasa al óptimo**: en un caso de seis clientes se prueban todas las particiones y
+  órdenes, y la cota queda por debajo del óptimo y por encima del 80 % de él. Todos los planes que
+  respetan la capacidad manejan más que la cota.
+- **Las heurísticas dan planes válidos** (cada pedido una vez, sin pasar la capacidad; la inserción,
+  sin incumplir ventanas) y la búsqueda local nunca empeora el plan del que parte.
+- **La simulación de robustez**: con tiempos fijos iguales a los del plan nadie llega tarde; con
+  viajes muy lentos, todos los días hay tardanzas; dos corridas con la misma semilla dan lo mismo.
+- **El horario y la animación**: los tramos de cada camión son continuos de la salida a la vuelta, y
+  mientras atiende el camión está en el nodo de su cliente.
+- **El CUSUM** ve un alza de 7 % que el z no ve, vuelve a cero tras cada alarma, no se dispara con un
+  pico solo y el detector combinado nunca pierde una alerta del z.
+- **El corte de la búsqueda** se informa contando soluciones, no mirando el reloj: un plan cortado
+  por soluciones lo dice aunque la máquina sea lenta.
 
 El detector de combustible, contra las anomalías inyectadas (14 camiones, 90 días):
 
@@ -279,6 +326,46 @@ cuando el consumo diario de una unidad ya varía ±4,5 % por sí solo.
 
 ![Consumo diario de U-06, con dos faltantes detectados y uno que se escapa](docs/img/consumo_U-06.png)
 
+### Calidad del plan, robustez y CUSUM
+
+<!-- cifras-calidad:inicio (lo escribe `python -m ruteo report`; no editar a mano) -->
+**Qué tan bueno es el plan.** El mismo día normal, armado de siete maneras y medido igual. Ningún plan que respete la capacidad maneja menos que la cota (319,9 min): la distancia a ella es lo más que un plan puede estar por encima del óptimo.
+
+| Método | Mira capacidad | Mira ventanas | km | Manejo (min) | Sobre la cota | Fuera de horario | Bs/día |
+|---|:---:|:---:|---:|---:|---:|---:|---:|
+| Zonas fijas (el plan de hoy) | no | no | 226,5 | 425,5 | pasa la capacidad (19 cajas) | 2 | 1.464 |
+| Vecino más cercano con capacidad | sí | no | 220,8 | 414,9 | +29,7 % | 7 | 1.435 |
+| Ahorros (Clarke y Wright) | sí | no | 193,8 | 365,7 | +14,3 % | 9 | 1.301 |
+| Ahorros + búsqueda local | sí | no | 193,2 | 364,8 | +14,0 % | 9 | 1.298 |
+| Inserción con ventanas (Solomon) | sí | sí | 203,7 | 392,6 | +22,7 % | 0 | 1.356 |
+| OR-Tools sin ventanas (CVRP) | sí | no | 169,8 | 333,7 | +4,3 % | 10 | 1.189 |
+| **OR-Tools con ventanas (CVRPTW)** | sí | sí | 176,2 | 347,8 | +8,7 % | 0 | 1.222 |
+| Cota inferior (relajación lineal) | | | | 319,9 | | | |
+
+La mejor heurística que respeta las ventanas (inserción) cuesta Bs 1.356 por día; el plan de OR-Tools, Bs 1.222: Bs 134 menos, frente a una línea base más dura que las zonas fijas.
+
+**Robustez.** El mismo plan en 2.000 días simulados con tráfico y atención variables (supuestos), con y sin holgura:
+
+| Plan | km | Bs/día | Entregas tarde por día | Días con alguna tarde | El peor de cada diez días |
+|---|---:|---:|---:|---:|---:|
+| Sin holgura (el publicado) | 176,2 | 1.222 | 1,80 | 87 % | 3 |
+| 15 min de holgura | 177,0 | 1.226 | 0,42 | 32 % | 1 |
+| 30 min de holgura | 176,7 | 1.222 | 0,02 | 2 % | 0 |
+
+**Control de combustible.** El z robusto solo y sumado a un CUSUM, en la flota publicada y en 200 series por tamaño con alzas sembradas de 14 días:
+
+| Detector | Faltantes (flota) | Días de ralentí (flota) | Falsas alarmas (flota) | Alza de 3 % | Alza de 5 % | Alza de 8 % | Alza de 12 % | Alza de 17 % | Alza de 25 % | Falsas cada 1.000 días |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| z robusto (el publicado) | 9 de 11 | 11 de 14 | 4 | 10 % | 20 % | 40 % | 73 % | 97 % | 100 % | 1,9 |
+| z robusto + CUSUM | 10 de 11 | 12 de 14 | 11 | 45 % | 82 % | 98 % | 100 % | 100 % | 100 % | 5,0 |
+<!-- cifras-calidad:fin -->
+
+La cota no es el óptimo: la búsqueda de cortes es heurística y no mira las ventanas, así que «+8,7 %»
+del plan con ventanas es una distancia máxima, no la real. La holgura de 30 minutos sale gratis aquí
+porque la búsqueda, cortada en 5.000 soluciones, no es exacta (el plan con holgura resulta incluso un
+poco más corto); en general la holgura cuesta algo, y se mide igual. La variabilidad de los tiempos es
+un supuesto (§ 9 de [`docs/metodo.md`](docs/metodo.md)).
+
 ## Sensibilidad
 
 **Precios.** La recomendación del día sin solución se repite con el diésel 25 % más caro o más
@@ -288,7 +375,7 @@ completa está en [`outputs/reporte.md`](outputs/reporte.md) y en `outputs/escen
 
 **Límite de soluciones.** El día normal se corta en 5.000 soluciones: el CVRP ya no mejora y con
 ventanas seguir hasta 20.000 ahorra 2,5 km. Los días de 100 pedidos se cortan en 1.000 para que
-`make reproducir` tarde unos dos minutos; con 5.000 también quedan fuera 16 pedidos, la segunda
+`make reproducir` tarde unos tres minutos; con 5.000 también quedan fuera 16 pedidos, la segunda
 vuelta cuesta 1 % menos (Bs 1.830) y la recomendación no cambia. Postergar queda por encima de la
 segunda vuelta con los tres límites probados, entre Bs 38 y Bs 73 por día; como su costo de mañana
 es una cota alta (rutas propias para los postergados), con rutas compartidas la diferencia podría
@@ -327,6 +414,13 @@ sin marcar.
 - **Dos flotas simuladas.** El reparto usa 6 camiones livianos (18 l/100 km) y el control de
   combustible, 14 camiones más grandes (de 30 a 38 l/100 km): son dos ejemplos aparte y sus cifras no
   se suman.
+- **Optimizado, a lo sumo 4,3 % del óptimo.** Es lo que dice la cota inferior sin ventanas; con
+  ventanas la cota no las mira y la distancia real al óptimo es menor que el 8,7 % que se informa.
+- **Robustez con tiempos supuestos.** El tráfico y la atención se simulan con triangulares elegidas
+  a mano; con el GPS de la flota se miden por tramo y por hora. El chofer de la simulación no
+  reordena la ruta si viene atrasado.
+- **El CUSUM avisa más.** Ve alzas de 5 % que el z no ve, a cambio de más falsas alarmas (en la flota
+  publicada, 11 en lugar de 4). No separa un desperfecto de un cambio legítimo de carga o de ruta.
 - **Combustible: solo el consumo del día.** El detector no ve faltantes chicos (menos de ~15 % de un
   día) ni separa un faltante de un día de mucho tráfico o carga. Las anomalías son inyectadas: la
   evaluación mide el método, no un hallazgo.
@@ -361,7 +455,7 @@ cd ruteo-reparto
 python3.12 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 make check        # ruff (lint y formato), mypy estricto y pytest: unos 20 segundos
-make reproducir   # build + report + export-web: unos dos minutos
+make reproducir   # build + report + export-web: unos tres minutos
 ```
 
 O paso a paso:
@@ -375,7 +469,8 @@ O paso a paso:
 
 `build` acepta otros escenarios: `--clientes`, `--camiones`, `--capacidad`, `--servicio-min`,
 `--costo-fijo-camion`, `--limite-soluciones`, `--clientes-demanda-alta`,
-`--limite-soluciones-demanda`, `--umbral`, `--semilla`, `--sin-ventanas` y `--sin-demanda`. Ver
+`--limite-soluciones-demanda`, `--umbral`, `--semilla`, `--sin-ventanas`, `--sin-demanda`,
+`--sin-calidad`, `--dias-robustez` y `--replicas-validacion`. Ver
 `python -m ruteo build --help`. `report` regenera el bloque de cifras del README solo cuando lee las
 salidas de siempre (`outputs/`), o con `--readme`.
 
@@ -394,6 +489,9 @@ corridas de `make reproducir` escriben `outputs/` idénticos byte a byte.
 | `outputs/escenarios.csv`, `recuperacion.csv`, `pedidos_fuera.csv` | Lo mismo en tablas: un plan por fila, una salida por fila, un pedido fuera por fila |
 | `outputs/combustible_diario.csv`, `combustible_alertas.csv`, `combustible_sensibilidad.csv` | Los 90 días de cada unidad, los días alertados y cada umbral |
 | `outputs/resumen.json` | Las cifras principales y los supuestos |
+| `outputs/calidad.json` | El día normal con cada método contra la cota inferior, y la robustez del plan con y sin holgura (por plan y por parada) |
+| `outputs/linea_tiempo.json` | El horario de cada camión del plan recomendado (tramos de manejo, espera y atención) y su animación cada dos minutos |
+| `outputs/combustible_control.json` | El CUSUM de cada unidad, los dos detectores sobre la flota y la validación con anomalías sembradas |
 | `outputs/reporte.md`, `docs/img/*.png` | Reporte completo y figuras |
 | `outputs/web/` | Los JSON de la demo (no se versiona) |
 
@@ -405,23 +503,31 @@ src/ruteo/
   red.py           de OpenStreetMap a un grafo con km y minutos por tramo
   escenario.py     el día simulado y las matrices de tiempo, distancia y geometría
   planes.py        plan por zonas (con y sin recarga), CVRP/CVRPTW con disyunciones y recargas, causas
+  heuristicas.py   vecino más cercano, Clarke y Wright, búsqueda local e inserción con ventanas
+  calidad.py       los métodos contra la cota inferior (relajación lineal con cortes de capacidad)
+  robustez.py      días simulados con tiempos variables y planes con holgura
+  horarios.py      el horario de cada camión y los pasos de la animación
   costos.py        costo del día en Bs y entregas a tiempo
   demanda.py       demanda alta, el día sin solución, sus salidas y la recomendada
-  combustible.py   flota simulada, detector robusto, evaluación y sensibilidad
+  combustible.py   flota simulada, detector robusto, CUSUM, evaluación, validación y sensibilidad
   salidas.py       build: escribe outputs/
   reporte.py       report: figuras, reporte y bloque de cifras del README
+  galeria.py       report: figuras y cifras de la calidad, la robustez y el CUSUM
   web.py           export-web: JSON de la página y comparación de claves
   cli.py           python -m ruteo
 tests/             pytest con escenarios chicos (una grilla de calles)
-docs/metodo.md     formulación del CVRP, de los días que no entran y del detector
+docs/metodo.md     formulación del CVRP, de los días que no entran, del detector y de los métodos nuevos
 data/              red vial de OpenStreetMap y su licencia
 ```
 
-## Para la página: claves nuevas de `ruteo.json`
+## Para la página: claves nuevas de `ruteo.json` y `combustible.json`
 
-`export-web` agrega a `ruteo.json` dos claves, `escenarios` y `recuperacion`, y deja las de hoy con
-la misma estructura (lo comprueba `export-web --comparar`, que informa las claves nuevas sin
-contarlas como error). Todo es número, texto o booleano; no hay nulos.
+`export-web` agrega a `ruteo.json` cinco claves (`escenarios`, `recuperacion`, `metodos`,
+`robustez` y `dia_en_el_tiempo`) y a `combustible.json` dos (`cusum` y `validacion`), y deja las de
+hoy con la misma estructura (lo comprueba `export-web --comparar`, que informa las claves nuevas sin
+contarlas como error). Todo es número, texto o booleano; los únicos nulos posibles son
+`sobre_cota_pct` del plan por zonas (pasa la capacidad: la cota no vale para él) y una demora de
+`validacion` si un detector no detectó ninguna anomalía de ese tamaño (en lo publicado, no pasa).
 
 `despues` es el plan recomendado, el optimizado **con ventanas** (CVRPTW, las rutas de
 `rutas_despues_ventanas.geojson`), y `ahorro` es `antes` menos ese plan: 50,3 km por día (−22,2 %).
@@ -460,6 +566,63 @@ recuperacion: {
   salidas: Salida[];                    // en el orden de "clave" de arriba
   recomendada: Salida["clave"] | "";    // "" si ninguna cumple ni es factible
 }
+```
+
+```ts
+// Lo que se suma a ruteo.json (minutos desde las 08:00; Bs por día):
+metodos: {
+  cota_manejo_min: number;              // cota inferior del manejo del día
+  planes: {                             // del más simple al recomendado ("cvrptw")
+    clave: "zonas" | "vecino" | "ahorros" | "ahorros_local" | "insercion" | "cvrp" | "cvrptw";
+    nombre: string; mira_capacidad: boolean; mira_ventanas: boolean;
+    km: number; manejo_min: number; camiones: number; cajas_de_mas: number;
+    ventanas_incumplidas: number; a_tiempo: number; pedidos: number; costo_bs: number;
+    sobre_cota_pct: number | null;      // % por encima de la cota; null si pasa la capacidad
+  }[];
+}
+robustez: {
+  dias_simulados: number;
+  holguras_min: number[];               // [0, 15, 30]: 0 es el plan publicado
+  planes: {                             // en el orden de holguras_min
+    holgura_min: number; km: number; camiones: number; costo_bs: number;
+    tardias_media: number;              // entregas tarde por día, en promedio
+    p_alguna_tarde_pct: number;         // días con al menos una tarde (0 a 100)
+    tardias_p90: number;                // entregas tarde del peor de cada diez días
+    histograma_tardias: number[];       // días con 0, 1, 2… entregas tarde
+  }[];
+  paradas: {                            // del plan publicado, en orden de ruta
+    cliente: number; camion: number; orden: number;
+    margen_min: number;                 // cierre de la ventana menos inicio planificado
+    p_tarde_pct: number[];              // % de días que llega tarde, en el orden de holguras_min
+  }[];
+}
+dia_en_el_tiempo: {
+  horario: {                            // un elemento por camión del plan publicado
+    camion: number; vuelta: number; sale_min: number; vuelve_min: number; carga: number;
+    paradas: { cliente: number; cajas: number; llega_min: number; inicia_min: number;
+               termina_min: number; ventana_min: [number, number]; margen_min: number }[];
+    tramos: { tipo: "manejo" | "espera" | "atencion"; inicio_min: number; fin_min: number }[];
+  }[];
+  animacion: {
+    inicio_min: number; paso_min: number; pasos: number;
+    camiones: { camion: number;
+                pos: [number, number][];  // [lon, lat] en cada paso (el depósito si no salió o ya volvió)
+                estado: number[] }[];     // 0 depósito, 1 maneja, 2 espera, 3 atiende
+  };
+}
+// Lo que se suma a combustible.json:
+cusum: {
+  k: number; h: number;                 // referencia y umbral del CUSUM (0,5 y 5)
+  unidades: { unidad: string; s: number[]; alarma: number[] }[];  // 90 días; s = 0 en el calentamiento
+  flota: { z: Evaluacion; z_cusum: Evaluacion };  // faltantes, ralentí y falsas alarmas de cada detector
+}
+validacion: {
+  replicas: number; duracion_alza_dias: number;
+  picos: Tasa[]; alzas: Tasa[];         // por tamaño de la anomalía sembrada
+  falsas_por_mil_dias: { z: number; z_cusum: number };
+}
+type Tasa = { magnitud_pct: number; z_pct: number; z_cusum_pct: number;
+              demora_z_dias: number | null; demora_z_cusum_dias: number | null };
 ```
 
 La demo publicada usa un sorteo anterior del día normal, así que sus cifras difieren un poco de las
