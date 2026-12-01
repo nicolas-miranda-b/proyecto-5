@@ -153,7 +153,10 @@ eso se corta por **cantidad de soluciones** (`solution_limit = 5.000`): la búsq
 OR-Tools corre en un solo hilo y es determinista, así que con los mismos datos y parámetros recorre
 el mismo camino y entrega el mismo plan en cualquier máquina. Las pruebas lo comprueban corriendo
 `build` dos veces y comparando los archivos byte a byte. El límite de tiempo (900 s) queda como red de seguridad; si
-alguna vez cortara él, `comparacion.json` lo dice en `solver.corte` y `build` avisa.
+alguna vez cortara él, `comparacion.json` lo dice en `solver.corte` y `build` avisa. El corte se
+decide contando las soluciones que recorrió la búsqueda, no mirando el reloj: en una máquina lenta
+o suspendida, el reloj pasaba el límite aunque la búsqueda hubiera cortado por soluciones, y
+`corte` cambiaba sin que cambiara el plan.
 
 Convergencia sobre el escenario publicado (objetivo en minutos: manejo + atención, más la espera
 con ventanas; tiempos medidos en una sola máquina, solo como referencia):

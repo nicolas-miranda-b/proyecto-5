@@ -33,7 +33,6 @@ cortar él, el plan lo dice en ``solver["corte"]``.
 from __future__ import annotations
 
 import math
-import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
@@ -463,9 +462,7 @@ def plan_despues(
     parametros.local_search_metaheuristic = routing_enums_pb2.LocalSearchMetaheuristic.GUIDED_LOCAL_SEARCH
     parametros.solution_limit = limite_soluciones
     parametros.time_limit.FromSeconds(limite_segundos)
-    inicio = time.perf_counter()
     solucion = _resolver(modelo, manager, parametros, inicial)
-    segundos = time.perf_counter() - inicio
     if solucion is None:
         estado = _ESTADOS.get(int(modelo.status()), str(modelo.status()))
         raise RuntimeError(f"OR-Tools no encontró un plan factible ({estado}).")
@@ -478,7 +475,9 @@ def plan_despues(
         "limite_soluciones": limite_soluciones,
         "costo_fijo_camion_min": costo_fijo_min,
         "estado": _ESTADOS.get(int(modelo.status()), str(modelo.status())),
-        "corte": "tiempo" if segundos >= 0.98 * limite_segundos else "soluciones",
+        # Se cuenta lo que hizo la búsqueda, no el reloj: en una máquina lenta o suspendida el
+        # reloj pasaría el límite aunque la búsqueda haya cortado por soluciones.
+        "corte": "soluciones" if modelo.solver().Solutions() >= limite_soluciones else "tiempo",
         "objetivo_min": round(solucion.ObjectiveValue() / _ESCALA, 2),
         **({} if inicial is None else {"fuera_al_arrancar": escenario.n - sum(len(r) for r in inicial)}),
     }
