@@ -4,8 +4,9 @@ La página (``/proyectos/ruteo``) lee ``ruteo.json`` y ``combustible.json``. Est
 partir de ``outputs/`` (no vuelve a resolver nada) y compara sus claves con las de otra copia, por
 ejemplo la publicada, para asegurar que la página los pueda leer sin cambios.
 
-``ruteo.json`` suma dos claves a las de la página publicada, ``escenarios`` y ``recuperacion``
-(su forma está en el README, «Para la página»). Solo se agregan claves: una clave nueva no le
+``ruteo.json`` suma cinco claves a las de la página publicada: ``escenarios``, ``recuperacion``,
+``metodos``, ``robustez`` y ``dia_en_el_tiempo``; ``combustible.json``, dos: ``cusum`` y
+``validacion`` (su forma está en el README, «Para la página»). Solo se agregan claves: una clave nueva no le
 impide nada a la página que no la lee, así que la comparación la informa pero no la cuenta como
 diferencia que rompe.
 """
@@ -120,6 +121,116 @@ def escenarios_web(salidas: Path) -> dict[str, Any]:
     return {"escenarios": escenarios, "recuperacion": recuperacion}
 
 
+# --------------------------------------------------------------------------- #
+# Claves nuevas: calidad del plan, robustez, el día en el tiempo y el control CUSUM
+# --------------------------------------------------------------------------- #
+
+#: Lo que se publica de cada método en ``metodos``.
+CIFRAS_METODO = (
+    "clave",
+    "nombre",
+    "mira_capacidad",
+    "mira_ventanas",
+    "km",
+    "manejo_min",
+    "camiones",
+    "cajas_de_mas",
+    "ventanas_incumplidas",
+    "a_tiempo",
+    "pedidos",
+    "costo_bs",
+    "sobre_cota_pct",
+)
+
+#: Lo que se publica de cada plan en ``robustez``.
+CIFRAS_ROBUSTEZ = (
+    "holgura_min",
+    "km",
+    "camiones",
+    "costo_bs",
+    "tardias_media",
+    "p_alguna_tarde_pct",
+    "tardias_p90",
+    "histograma_tardias",
+)
+
+
+def calidad_web(salidas: Path) -> dict[str, Any]:
+    """Las claves ``metodos``, ``robustez`` y ``dia_en_el_tiempo``; vacío si ``build`` no las
+    calculó (``--sin-calidad``)."""
+    ruta = salidas / "calidad.json"
+    if not ruta.exists():
+        return {}
+    datos = _leer_json(ruta)
+    salida: dict[str, Any] = {
+        "metodos": {
+            "cota_manejo_min": datos["cota"]["manejo_min"],
+            "planes": [{k: m[k] for k in CIFRAS_METODO} for m in datos["metodos"]],
+        }
+    }
+    if "robustez" in datos:
+        rob = datos["robustez"]
+        holguras = [p["holgura_min"] for p in rob["planes"]]
+        salida["robustez"] = {
+            "dias_simulados": rob["dias_simulados"],
+            "holguras_min": holguras,
+            "planes": [{k: p[k] for k in CIFRAS_ROBUSTEZ} for p in rob["planes"]],
+            "paradas": [
+                {
+                    "cliente": p["cliente"],
+                    "camion": p["camion"],
+                    "orden": p["orden"],
+                    "margen_min": p["margen_min"],
+                    "p_tarde_pct": [p["p_tarde_pct"][str(h)] for h in holguras],
+                }
+                for p in rob["paradas"]
+            ],
+        }
+    tiempo = salidas / "linea_tiempo.json"
+    if tiempo.exists():
+        linea = _leer_json(tiempo)
+        salida["dia_en_el_tiempo"] = {"horario": linea["horario"], "animacion": linea["animacion"]}
+    return salida
+
+
+def control_web(salidas: Path) -> dict[str, Any]:
+    """Las claves ``cusum`` y ``validacion`` de ``combustible.json``."""
+    ruta = salidas / "combustible_control.json"
+    if not ruta.exists():
+        return {}
+    datos = _leer_json(ruta)
+    val = datos["validacion"]
+
+    def tasas(fila: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "magnitud_pct": fila["magnitud_pct"],
+            "z_pct": fila["z"]["p_detecta_pct"],
+            "z_cusum_pct": fila["z_cusum"]["p_detecta_pct"],
+            "demora_z_dias": fila["z"]["demora_media_dias"],
+            "demora_z_cusum_dias": fila["z_cusum"]["demora_media_dias"],
+        }
+
+    return {
+        "cusum": {
+            "k": datos["k"],
+            "h": datos["h"],
+            "unidades": [
+                # Antes del calentamiento no hay CUSUM: se publica 0 (la página no tiene nulos).
+                {"unidad": u["unidad"], "s": [0 if x is None else x for x in u["s"]], "alarma": u["alarma"]}
+                for u in datos["unidades"]
+            ],
+            "flota": datos["flota"],
+        },
+        "validacion": {
+            "replicas": val["replicas"],
+            "duracion_alza_dias": val["duracion_alza_dias"],
+            "picos": [tasas(f) for f in val["picos"]],
+            "alzas": [tasas(f) for f in val["alzas"]],
+            "falsas_por_mil_dias": val["falsas_por_mil_dias"],
+        },
+    }
+
+
 def ruteo_web(salidas: Path) -> dict[str, Any]:
     """``ruteo.json`` de la página: el plan por zonas contra el recomendado, y los tres días con las
     salidas de recuperación.
@@ -145,6 +256,7 @@ def ruteo_web(salidas: Path) -> dict[str, Any]:
         "ahorro": {k: ahorro[k] for k in ("km", "km_pct", "horas", "horas_pct")},
         "red": comp["escenario"]["red"],
         **escenarios_web(salidas),
+        **calidad_web(salidas),
     }
 
 
@@ -182,6 +294,7 @@ def combustible_web(salidas: Path) -> dict[str, Any]:
             "ralenti_dias_hasta_alerta": res["ralenti_dias_hasta_alerta"],
             "dias_unidad": res["dias_unidad_revisados"],
         },
+        **control_web(salidas),
     }
 
 
@@ -191,7 +304,7 @@ def exportar(salidas: Path, destino: Path) -> dict[str, dict[str, Any]]:
     datos = {"ruteo.json": ruteo_web(salidas), "combustible.json": combustible_web(salidas)}
     for nombre, contenido in datos.items():
         texto = json.dumps(contenido, ensure_ascii=False, separators=(",", ":"))
-        (destino / nombre).write_text(texto, encoding="utf-8")
+        (destino / nombre).write_text(texto, encoding="utf-8", newline="\n")
     return datos
 
 
@@ -203,8 +316,8 @@ def exportar(salidas: Path, destino: Path) -> dict[str, dict[str, Any]]:
 def esquema(valor: Any) -> Any:
     """Estructura de un JSON: claves, listas y tipo de cada valor (sin los datos).
 
-    Una lista se resume en el esquema común de sus elementos; si sus elementos no tienen todos
-    la misma forma, queda marcada como ``"mixta"``.
+    Una lista se resume en el esquema común de sus elementos (:func:`_fusionar`); si sus elementos
+    no tienen una forma común, queda marcada como ``"mixta"``.
     """
     if isinstance(valor, dict):
         return {clave: esquema(v) for clave, v in valor.items()}
@@ -216,10 +329,31 @@ def esquema(valor: Any) -> Any:
 def _esquema_lista(valores: list[Any]) -> list[Any]:
     if not valores:
         return []
-    formas = {json.dumps(esquema(v), sort_keys=True) for v in valores}
-    if len(formas) > 1:
-        formas -= {json.dumps("nulo")}  # una lista con nulos y números es una lista de números
-    return [json.loads(formas.pop())] if len(formas) == 1 else ["mixta"]
+    comun = esquema(valores[0])
+    for valor in valores[1:]:
+        comun = _fusionar(comun, esquema(valor))
+    return [comun]
+
+
+def _fusionar(a: Any, b: Any) -> Any:
+    """La forma común de dos esquemas. Un nulo toma la forma del otro (una lista con nulos y números
+    es una lista de números; un campo que a veces es nulo, como ``sobre_cota_pct``, es un número);
+    si no hay forma común, ``"mixta"``."""
+    if a == b:
+        return a
+    if a == "nulo":
+        return b
+    if b == "nulo":
+        return a
+    if isinstance(a, dict) and isinstance(b, dict) and a.keys() == b.keys():
+        campos = {clave: _fusionar(a[clave], b[clave]) for clave in a}
+        return "mixta" if "mixta" in campos.values() else campos
+    if isinstance(a, list) and isinstance(b, list):
+        if not a or not b:
+            return a or b
+        comun = _fusionar(a[0], b[0])
+        return "mixta" if comun == "mixta" else [comun]
+    return "mixta"
 
 
 def _tipo(valor: object) -> str:

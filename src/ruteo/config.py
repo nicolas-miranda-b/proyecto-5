@@ -11,6 +11,11 @@ from pathlib import Path
 #: Semilla de todo lo simulado. El ruteo usa ``SEMILLA`` y el combustible ``SEMILLA + 1``.
 SEMILLA = 20261128
 
+#: Semillas de las simulaciones de validación: los días con tiempos variables (robustez del plan) y
+#: las series con anomalías sembradas (control de combustible).
+SEMILLA_ROBUSTEZ = SEMILLA + 2
+SEMILLA_CONTROL = SEMILLA + 3
+
 #: Plaza 24 de Septiembre (lat, lon): centro de la ciudad.
 CENTRO = (-17.7833, -63.1821)
 

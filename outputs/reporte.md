@@ -130,3 +130,45 @@ Con otros precios (los planes no cambian; solo se valorizan de nuevo; entre par�
 | alquiler gratis | 1.741 | 1.847 | 1.920 | (1.380) | Alquilar 3 camiones |
 
 ![Costo de cada salida](../docs/img/recuperacion.png)
+
+## Calidad del plan, robustez y control CUSUM
+
+**Qué tan bueno es el plan.** El mismo día normal, armado de siete maneras y medido igual. Ningún plan que respete la capacidad maneja menos que la cota (319,9 min): la distancia a ella es lo más que un plan puede estar por encima del óptimo.
+
+| Método | Mira capacidad | Mira ventanas | km | Manejo (min) | Sobre la cota | Fuera de horario | Bs/día |
+|---|:---:|:---:|---:|---:|---:|---:|---:|
+| Zonas fijas (el plan de hoy) | no | no | 226,5 | 425,5 | pasa la capacidad (19 cajas) | 2 | 1.464 |
+| Vecino más cercano con capacidad | sí | no | 220,8 | 414,9 | +29,7 % | 7 | 1.435 |
+| Ahorros (Clarke y Wright) | sí | no | 193,8 | 365,7 | +14,3 % | 9 | 1.301 |
+| Ahorros + búsqueda local | sí | no | 193,2 | 364,8 | +14,0 % | 9 | 1.298 |
+| Inserción con ventanas (Solomon) | sí | sí | 203,7 | 392,6 | +22,7 % | 0 | 1.356 |
+| OR-Tools sin ventanas (CVRP) | sí | no | 169,8 | 333,7 | +4,3 % | 10 | 1.189 |
+| **OR-Tools con ventanas (CVRPTW)** | sí | sí | 176,2 | 347,8 | +8,7 % | 0 | 1.222 |
+| Cota inferior (relajación lineal) | | | | 319,9 | | | |
+
+La mejor heurística que respeta las ventanas (inserción) cuesta Bs 1.356 por día; el plan de OR-Tools, Bs 1.222: Bs 134 menos, frente a una línea base más dura que las zonas fijas.
+
+**Robustez.** El mismo plan en 2.000 días simulados con tráfico y atención variables (supuestos), con y sin holgura:
+
+| Plan | km | Bs/día | Entregas tarde por día | Días con alguna tarde | El peor de cada diez días |
+|---|---:|---:|---:|---:|---:|
+| Sin holgura (el publicado) | 176,2 | 1.222 | 1,80 | 87 % | 3 |
+| 15 min de holgura | 177,0 | 1.226 | 0,42 | 32 % | 1 |
+| 30 min de holgura | 176,7 | 1.222 | 0,02 | 2 % | 0 |
+
+**Control de combustible.** El z robusto solo y sumado a un CUSUM, en la flota publicada y en 200 series por tamaño con alzas sembradas de 14 días:
+
+| Detector | Faltantes (flota) | Días de ralentí (flota) | Falsas alarmas (flota) | Alza de 3 % | Alza de 5 % | Alza de 8 % | Alza de 12 % | Alza de 17 % | Alza de 25 % | Falsas cada 1.000 días |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| z robusto (el publicado) | 9 de 11 | 11 de 14 | 4 | 10 % | 20 % | 40 % | 73 % | 97 % | 100 % | 1,9 |
+| z robusto + CUSUM | 10 de 11 | 12 de 14 | 11 | 45 % | 82 % | 98 % | 100 % | 100 % | 100 % | 5,0 |
+
+![metodos](../docs/img/metodos.png)
+
+![gantt](../docs/img/gantt.png)
+
+![robustez](../docs/img/robustez.png)
+
+![control_cusum](../docs/img/control_cusum.png)
+
+![deteccion_por_tamano](../docs/img/deteccion_por_tamano.png)

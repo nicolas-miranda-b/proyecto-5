@@ -17,13 +17,14 @@ import time
 from collections.abc import Sequence
 from pathlib import Path
 
-from ruteo import config
-from ruteo.combustible import UMBRAL
+from ruteo import config, galeria
+from ruteo.combustible import REPLICAS_VALIDACION, UMBRAL
 from ruteo.demanda import LIMITE_SOLUCIONES_DEMANDA, Demanda, correr_demanda, dia_normal
 from ruteo.planes import LIMITE_SOLUCIONES
 from ruteo.red import cargar_vias, construir_grafo
 from ruteo.reporte import generar
-from ruteo.salidas import correr_combustible, correr_ruteo, escribir
+from ruteo.robustez import DIAS_SIMULADOS
+from ruteo.salidas import Calidad, correr_calidad, correr_combustible, correr_ruteo, escribir
 from ruteo.web import comparar_con, exportar, rompe
 
 
@@ -52,7 +53,18 @@ def _build(args: argparse.Namespace) -> int:
             clientes=args.clientes_demanda_alta,
             limite_soluciones=args.limite_soluciones_demanda,
         )
-    comb = correr_combustible(semilla=args.semilla + 1, umbral=args.umbral)
+    comb = correr_combustible(semilla=args.semilla + 1, umbral=args.umbral, replicas=args.replicas_validacion)
+    calidad = (
+        None
+        if args.sin_calidad
+        else correr_calidad(
+            grafo,
+            ruteo,
+            limite_soluciones=args.limite_soluciones,
+            costo_fijo_min=args.costo_fijo_camion,
+            dias_robustez=args.dias_robustez,
+        )
+    )
     for plan in (ruteo.antes, ruteo.despues, ruteo.despues_ventanas):
         if plan is None:
             continue
@@ -69,10 +81,26 @@ def _build(args: argparse.Namespace) -> int:
         f"  combustible: {ev.faltantes_detectados} de {ev.faltantes} faltantes, ralentí al día "
         f"{ev.ralenti_dias_hasta_alerta}, {ev.falsas} falsas alarmas en {ev.dias_unidad} días-unidad"
     )
-    for ruta in escribir(ruteo, comb, args.salidas, demanda):
+    if calidad is not None:
+        _imprimir_calidad(calidad)
+    for ruta in escribir(ruteo, comb, args.salidas, demanda, calidad):
         print(f"  {ruta}")
     print(f"Listo en {time.perf_counter() - inicio:.0f} s.")
     return 0
+
+
+def _imprimir_calidad(calidad: Calidad) -> None:
+    print(f"  cota inferior del manejo: {calidad.cota.manejo_min:.1f} min ({calidad.cota.cortes} cortes)")
+    for m in calidad.metodos:
+        print(
+            f"    {m.nombre}: {m.plan.km:.1f} km, {m.manejo_min:.1f} min de manejo,"
+            f" {m.plan.camiones} camiones, Bs {m.costo_bs}, {m.a_tiempo} de {m.pedidos} a tiempo"
+        )
+    for minutos, r in calidad.robustez.items():
+        print(
+            f"    holgura {minutos} min: {r.tardias_media:.2f} entregas tarde por día,"
+            f" {100 * r.p_alguna_tarde:.0f} % de días con alguna"
+        )
 
 
 def _imprimir_demanda(demanda: Demanda) -> None:
@@ -100,9 +128,11 @@ def _report(args: argparse.Namespace) -> int:
     readme = args.readme
     if readme is None and not args.sin_readme and args.salidas.resolve() == config.SALIDAS.resolve():
         readme = config.RAIZ / "README.md"
-    for ruta in generar(
-        args.salidas, args.imagenes, args.vias, args.unidad, None if args.sin_readme else readme
-    ):
+    readme = None if args.sin_readme else readme
+    for ruta in [
+        *generar(args.salidas, args.imagenes, args.vias, args.unidad, readme),
+        *galeria.generar(args.salidas, args.imagenes, readme),
+    ]:
         print(f"  {ruta}")
     return 0
 
@@ -174,6 +204,20 @@ def parser() -> argparse.ArgumentParser:
         "--sin-demanda", action="store_true", help="no corre el día de demanda alta ni el sin solución"
     )
     b.add_argument("--umbral", type=float, default=UMBRAL, help="umbral del z robusto (combustible)")
+    b.add_argument(
+        "--sin-calidad",
+        action="store_true",
+        help="no compara heurísticas ni calcula la cota, la robustez y el horario",
+    )
+    b.add_argument(
+        "--dias-robustez", type=int, default=DIAS_SIMULADOS, help="días simulados por plan (robustez)"
+    )
+    b.add_argument(
+        "--replicas-validacion",
+        type=int,
+        default=REPLICAS_VALIDACION,
+        help="series por tamaño de anomalía en la validación del control de combustible",
+    )
     b.set_defaults(func=_build)
 
     r = sub.add_parser("report", parents=[comun], help="figuras en docs/img/ y outputs/reporte.md")

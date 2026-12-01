@@ -915,7 +915,9 @@ def actualizar_readme(readme: Path, bloque: str) -> bool:
         return False
     antes, resto = texto.split(MARCA_INICIO, 1)
     _, despues = resto.split(MARCA_FIN, 1)
-    readme.write_text(f"{antes}{MARCA_INICIO}\n{bloque}\n{MARCA_FIN}{despues}", encoding="utf-8")
+    readme.write_text(
+        f"{antes}{MARCA_INICIO}\n{bloque}\n{MARCA_FIN}{despues}", encoding="utf-8", newline="\n"
+    )
     return True
 
 
@@ -1126,7 +1128,7 @@ def escribir_reporte(salidas: Path, imagenes: Path, figuras: Sequence[Path]) -> 
     if (salidas / "escenarios.json").exists():
         lineas += seccion_demanda(salidas, rel)
     destino = salidas / "reporte.md"
-    destino.write_text("\n".join(lineas), encoding="utf-8")
+    destino.write_text("\n".join(lineas), encoding="utf-8", newline="\n")
     return destino
 
 

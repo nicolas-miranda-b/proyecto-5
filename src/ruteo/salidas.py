@@ -13,7 +13,12 @@ archivos idénticos, byte a byte.
   optimizado de cada uno (costo en Bs, entregas a tiempo, rutas), los pedidos que no entran y por
   qué, las salidas de recuperación, la recomendada y su sensibilidad a los precios;
 * ``escenarios.csv``, ``recuperacion.csv`` y ``pedidos_fuera.csv``: lo mismo, en tablas;
-* ``resumen.json``: las cifras principales y los supuestos.
+* ``resumen.json``: las cifras principales y los supuestos;
+* ``calidad.json``: el día normal armado con heurísticas clásicas y con OR-Tools, contra una cota
+  inferior del manejo, y la robustez del plan recomendado (con y sin holgura) ante tiempos variables;
+* ``linea_tiempo.json``: el horario de cada camión del plan recomendado y los pasos de su animación;
+* ``combustible_control.json``: el CUSUM de cada unidad y la validación de los dos detectores con
+  anomalías sembradas.
 """
 
 from __future__ import annotations
@@ -29,8 +34,11 @@ from pathlib import Path
 from typing import Any
 
 from ruteo import __version__
+from ruteo import calidad as cq
 from ruteo import combustible as cb
 from ruteo import demanda as dm
+from ruteo import horarios as hr
+from ruteo import robustez as rb
 from ruteo.config import (
     ALQUILER_CAMION_DIA_BS,
     CONSUMO_REPARTO_L100,
@@ -42,8 +50,11 @@ from ruteo.config import (
     RECARGA_MIN,
     RECARGO_HORA_EXTRA,
     SEMILLA,
+    SEMILLA_CONTROL,
+    SEMILLA_ROBUSTEZ,
     VELOCIDAD_KMH,
 )
+from ruteo.costos import costo_plan
 from ruteo.escenario import TIPOS_VENTANA, Escenario, Matrices, calcular_matrices, simular_escenario
 from ruteo.planes import LIMITE_SOLUCIONES, Plan, ahorro, evaluar, plan_antes, plan_despues
 from ruteo.red import Red, resumen_red
@@ -76,6 +87,22 @@ class Combustible:
     detecciones: list[cb.Deteccion]
     evaluacion: cb.Evaluacion
     curva: list[cb.Evaluacion]
+    combinadas: list[cb.Deteccion]  # z robusto o CUSUM
+    evaluacion_combinada: cb.Evaluacion
+    validacion: cb.Validacion
+
+
+@dataclass(frozen=True)
+class Calidad:
+    """Qué tan bueno es el plan del día normal y qué tan robusto (ver :mod:`ruteo.calidad` y
+    :mod:`ruteo.robustez`), y el horario del plan recomendado."""
+
+    cota: cq.Cota
+    metodos: list[cq.Metodo]
+    holguras: dict[int, Plan]  # minutos de holgura → plan (0 = el recomendado)
+    robustez: dict[int, rb.Resultado]
+    horario: list[dict[str, Any]]
+    animacion: dict[str, Any]
 
 
 def correr_ruteo(
@@ -132,15 +159,66 @@ def correr_ruteo(
     )
 
 
-def correr_combustible(semilla: int = SEMILLA + 1, umbral: float = cb.UMBRAL) -> Combustible:
+def correr_combustible(
+    semilla: int = SEMILLA + 1,
+    umbral: float = cb.UMBRAL,
+    replicas: int = cb.REPLICAS_VALIDACION,
+    semilla_validacion: int = SEMILLA_CONTROL,
+) -> Combustible:
     flota = cb.simular_flota(semilla)
     detecciones = cb.detectar_flota(flota, umbral)
+    combinadas = [cb.con_cusum(d) for d in detecciones]
     return Combustible(
         semilla=semilla,
         flota=flota,
         detecciones=detecciones,
         evaluacion=cb.evaluar(flota, detecciones, umbral),
         curva=cb.curva_sensibilidad(flota, cb.UMBRALES_CURVA),
+        combinadas=combinadas,
+        evaluacion_combinada=cb.evaluar(flota, combinadas, umbral),
+        validacion=cb.validar(semilla_validacion, replicas=replicas, umbral=umbral),
+    )
+
+
+def correr_calidad(
+    grafo: Red,
+    ruteo: Ruteo,
+    *,
+    limite_soluciones: int = LIMITE_SOLUCIONES,
+    costo_fijo_min: float = 0.0,
+    dias_robustez: int = rb.DIAS_SIMULADOS,
+    semilla: int = SEMILLA_ROBUSTEZ,
+) -> Calidad:
+    """Heurísticas y cota inferior del día normal, robustez del plan con ventanas (con y sin
+    holgura) y el horario del plan recomendado."""
+    e, m = ruteo.escenario, ruteo.matrices
+    recomendado = ruteo.despues_ventanas or ruteo.despues
+    holguras: dict[int, Plan] = {}
+    robustez: dict[int, rb.Resultado] = {}
+    if ruteo.despues_ventanas is not None:
+        holguras[0] = ruteo.despues_ventanas
+        for minutos in rb.HOLGURAS_MIN:
+            # Se resuelve y se fijan las salidas con las ventanas recortadas; se mide con las originales.
+            holguras[minutos] = plan_despues(
+                rb.con_holgura(e, minutos),
+                m,
+                con_ventanas=True,
+                costo_fijo_min=costo_fijo_min,
+                limite_soluciones=limite_soluciones,
+                nombre=f"después (CVRP con ventanas, {minutos} min de holgura)",
+            )
+        for minutos, plan in holguras.items():
+            # Misma semilla para todos: los planes se comparan con los mismos días simulados.
+            robustez[minutos] = rb.simular(
+                plan, e, m, holgura_min=minutos, dias=dias_robustez, semilla=semilla
+            )
+    return Calidad(
+        cota=cq.cota_inferior(e, m),
+        metodos=cq.comparar_metodos(e, m, ruteo.antes, ruteo.despues, ruteo.despues_ventanas),
+        holguras=holguras,
+        robustez=robustez,
+        horario=hr.horario(recomendado, e, m),
+        animacion=hr.animacion(grafo, recomendado, e, m),
     )
 
 
@@ -645,7 +723,7 @@ def escribir_json(ruta: Path, datos: object, compacto: bool = False) -> None:
         texto = json.dumps(datos, ensure_ascii=False, separators=(",", ":"))
     else:
         texto = json.dumps(datos, ensure_ascii=False, indent=2)
-    ruta.write_text(texto + "\n", encoding="utf-8")
+    ruta.write_text(texto + "\n", encoding="utf-8", newline="\n")
 
 
 def _escribir_csv(ruta: Path, columnas: Sequence[str], filas: Sequence[Sequence[object]]) -> None:
@@ -742,7 +820,196 @@ def escribir_combustible(comb: Combustible, salidas: Path) -> None:
     )
 
 
-def escribir(ruteo: Ruteo, comb: Combustible, salidas: Path, demanda: dm.Demanda | None = None) -> list[Path]:
+# --------------------------------------------------------------------------- #
+# Calidad del plan, robustez, horario y control de combustible
+# --------------------------------------------------------------------------- #
+
+
+def _pct(valor: float, digitos: int = 1) -> float:
+    return round(100 * valor, digitos)
+
+
+def _costo_bs(plan: Plan, camiones_propios: int) -> int:
+    """Como en ``demanda.Medicion.costo_bs``: la suma de las partes ya redondeadas."""
+    c = costo_plan(plan, camiones_propios)
+    return round(c.diesel_bs) + round(c.tripulacion_bs) + round(c.alquiler_bs)
+
+
+def calidad_a_dict(calidad: Calidad, ruteo: Ruteo) -> dict[str, Any]:
+    """``calidad.json``: los métodos contra la cota y la robustez del plan con ventanas."""
+    e = ruteo.escenario
+    cota = calidad.cota
+    metodos = []
+    for metodo in calidad.metodos:
+        p = metodo.plan
+        manejo = round(metodo.manejo_min, 1)
+        metodos.append(
+            {
+                "clave": metodo.clave,
+                "nombre": metodo.nombre,
+                "mira_capacidad": metodo.mira_capacidad,
+                "mira_ventanas": metodo.mira_ventanas,
+                "km": round(p.km, 1),
+                "manejo_min": manejo,
+                "horas": round(p.horas, 1),
+                "camiones": p.camiones,
+                "cajas_de_mas": p.cajas_de_mas,
+                "ventanas_incumplidas": p.ventanas_incumplidas,
+                "a_tiempo": metodo.a_tiempo,
+                "pedidos": metodo.pedidos,
+                "costo_bs": metodo.costo_bs,
+                # Lo más que puede estar por encima del óptimo; solo si respeta la capacidad, porque
+                # la cota vale para esos planes.
+                "sobre_cota_pct": round(100 * (manejo / cota.manejo_min - 1), 1)
+                if p.cajas_de_mas == 0
+                else None,
+            }
+        )
+    datos: dict[str, Any] = {
+        "escenario": {
+            "pedidos": e.n,
+            "cajas": e.cajas_totales,
+            "camiones": e.camiones,
+            "capacidad": e.capacidad,
+        },
+        "cota": {
+            "manejo_min": cota.manejo_min,
+            "camiones_minimos": cota.camiones_minimos,
+            "cortes": cota.cortes,
+            "rondas": cota.rondas,
+            "completa": cota.completa,
+            "metodo": "relajación lineal con cortes de capacidad (GLOP)",
+        },
+        "metodos": metodos,
+    }
+    if calidad.robustez:
+        v = rb.VARIABILIDAD
+        planes = []
+        for minutos, res in calidad.robustez.items():
+            plan = calidad.holguras[minutos]
+            # El costo con las salidas que fija el plan, medido con las ventanas originales.
+            planes.append(
+                {
+                    "holgura_min": minutos,
+                    "nombre": plan.nombre,
+                    "km": round(plan.km, 1),
+                    "horas": round(plan.horas, 1),
+                    "camiones": plan.camiones,
+                    "costo_bs": _costo_bs(plan, e.camiones),
+                    "objetivo_min": plan.solver.get("objetivo_min"),
+                    "tardias_media": round(res.tardias_media, 2),
+                    "p_alguna_tarde_pct": _pct(res.p_alguna_tarde),
+                    "tardias_p50": res.tardias_cuantil(0.5),
+                    "tardias_p90": res.tardias_cuantil(0.9),
+                    "p_vuelve_tarde_pct": _pct(res.p_vuelve_tarde),
+                    "histograma_tardias": rb.histograma(res.tardias_por_dia),
+                }
+            )
+        de_cliente = {m: {p.cliente: p for p in res.paradas} for m, res in calidad.robustez.items()}
+        base = calidad.robustez[0]
+        datos["robustez"] = {
+            "dias_simulados": base.dias,
+            "semilla": SEMILLA_ROBUSTEZ,
+            "supuestos": {
+                "factor_dia": [v.dia.minimo, v.dia.moda, v.dia.maximo],
+                "factor_tramo": [v.tramo.minimo, v.tramo.moda, v.tramo.maximo],
+                "atencion_min": [v.atencion_min.minimo, v.atencion_min.moda, v.atencion_min.maximo],
+                "distribucion": "triangular (mínimo, moda, máximo)",
+            },
+            "planes": planes,
+            "paradas": [
+                {
+                    "cliente": p.cliente,
+                    "camion": p.camion,
+                    "orden": p.orden,
+                    "inicio_plan_min": p.inicio_plan_min,
+                    "cierra_min": p.cierra_min,
+                    "margen_min": round(p.cierra_min - p.inicio_plan_min, 1),
+                    "atraso_p90_min": p.atraso_p90_min,
+                    "p_tarde_pct": {str(m): _pct(de_cliente[m][p.cliente].p_tarde) for m in calidad.robustez},
+                }
+                for p in base.paradas
+            ],
+        }
+    return datos
+
+
+def _acierto_a_dict(a: cb.Acierto) -> dict[str, Any]:
+    demora = a.demora_media
+    return {
+        "detectadas": a.detectadas,
+        "replicas": a.replicas,
+        "p_detecta_pct": _pct(a.p_detecta),
+        "dias_marcados_pct": _pct(a.marcados),
+        "demora_media_dias": None if demora is None else round(demora, 1),
+    }
+
+
+def _evaluacion_a_dict(ev: cb.Evaluacion) -> dict[str, Any]:
+    return {
+        "faltantes_detectados": ev.faltantes_detectados,
+        "faltantes": ev.faltantes,
+        "ralenti_dias_marcados": ev.ralenti_dias_marcados,
+        "ralenti_dias": ev.ralenti_dias,
+        "ralenti_dias_hasta_alerta": ev.ralenti_dias_hasta_alerta,
+        "falsas_alarmas": ev.falsas,
+        "falsas_por_mil_dias": round(ev.falsas_por_mil, 1),
+        "precision": round(ev.precision, 3),
+    }
+
+
+def control_a_dict(comb: Combustible) -> dict[str, Any]:
+    """``combustible_control.json``: el CUSUM de cada unidad, los dos detectores sobre la flota y la
+    validación con anomalías sembradas."""
+    v = comb.validacion
+    unidades = []
+    for unidad, det in zip(comb.flota.unidades, comb.detecciones, strict=True):
+        control = cb.cusum(det.z)
+        unidades.append(
+            {
+                "unidad": unidad.nombre,
+                "s": [None if math.isnan(float(x)) else round(float(x), 2) for x in control.s],
+                "alarma": [int(a) for a in control.alarma],
+            }
+        )
+    return {
+        "k": cb.CUSUM_K,
+        "h": cb.CUSUM_H,
+        "tope_z": cb.UMBRAL,
+        "flota": {
+            "z": _evaluacion_a_dict(comb.evaluacion),
+            "z_cusum": _evaluacion_a_dict(comb.evaluacion_combinada),
+        },
+        "unidades": unidades,
+        "validacion": {
+            "semilla": SEMILLA_CONTROL,
+            "replicas": v.replicas,
+            "duracion_alza_dias": cb.DURACION_ALZA,
+            "picos": [
+                {"magnitud_pct": _pct(m, 0), "z": _acierto_a_dict(a), "z_cusum": _acierto_a_dict(b)}
+                for m, (a, b) in v.picos.items()
+            ],
+            "alzas": [
+                {"magnitud_pct": _pct(m, 0), "z": _acierto_a_dict(a), "z_cusum": _acierto_a_dict(b)}
+                for m, (a, b) in v.alzas.items()
+            ],
+            "dias_limpios": v.dias_limpios,
+            "falsas": {"z": v.falsas[0], "z_cusum": v.falsas[1]},
+            "falsas_por_mil_dias": {
+                "z": round(v.falsas_por_mil(0), 1),
+                "z_cusum": round(v.falsas_por_mil(1), 1),
+            },
+        },
+    }
+
+
+def escribir(
+    ruteo: Ruteo,
+    comb: Combustible,
+    salidas: Path,
+    demanda: dm.Demanda | None = None,
+    calidad: Calidad | None = None,
+) -> list[Path]:
     """Escribe todas las salidas de ``build`` y devuelve sus rutas."""
     salidas.mkdir(parents=True, exist_ok=True)
     planes = {"rutas_antes.geojson": ruteo.antes, "rutas_despues.geojson": ruteo.despues}
@@ -756,4 +1023,13 @@ def escribir(ruteo: Ruteo, comb: Combustible, salidas: Path, demanda: dm.Demanda
         escribir_demanda(datos, salidas)
     escribir_json(salidas / "resumen.json", resumen(ruteo, comb, datos))
     escribir_combustible(comb, salidas)
+    escribir_json(salidas / "combustible_control.json", control_a_dict(comb))
+    if calidad is not None:
+        escribir_json(salidas / "calidad.json", calidad_a_dict(calidad, ruteo))
+        recomendado = ruteo.despues_ventanas or ruteo.despues
+        escribir_json(
+            salidas / "linea_tiempo.json",
+            {"plan": recomendado.nombre, "horario": calidad.horario, "animacion": calidad.animacion},
+            compacto=True,
+        )
     return sorted(p for p in salidas.iterdir() if p.is_file())

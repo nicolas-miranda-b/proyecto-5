@@ -29,10 +29,17 @@ CHICO = [
     "20",
     "--limite-soluciones-demanda",
     str(LIMITE_PRUEBAS),
+    "--dias-robustez",
+    "100",
+    "--replicas-validacion",
+    "5",
 ]
 
 #: Claves que ``ruteo.json`` suma a las de la página publicada.
-CLAVES_NUEVAS = ("escenarios", "recuperacion")
+CLAVES_NUEVAS = ("escenarios", "recuperacion", "metodos", "robustez", "dia_en_el_tiempo")
+
+#: Claves que ``combustible.json`` suma a las de la página publicada.
+CLAVES_NUEVAS_COMBUSTIBLE = ("cusum", "validacion")
 
 
 def _build(vias: Path, salidas: Path) -> None:
@@ -64,6 +71,9 @@ def test_build_escribe_las_salidas(salidas: Path) -> None:
         "escenarios.csv",
         "recuperacion.csv",
         "pedidos_fuera.csv",
+        "calidad.json",
+        "linea_tiempo.json",
+        "combustible_control.json",
     }
     assert esperados <= {p.name for p in salidas.iterdir()}
     geo = _leer(salidas / "rutas_despues.geojson")
@@ -134,6 +144,9 @@ def test_export_web_tiene_las_claves_de_la_pagina(salidas: Path, tmp_path: Path)
     cambios = diferencias(publicada, esquema(_leer(destino / "ruteo.json")))
     assert cambios == [f"$.{k}: sobra" for k in CLAVES_NUEVAS]
     assert not any(rompe(c) for c in cambios)
+    publicada = {k: v for k, v in esperado["combustible.json"].items() if k not in CLAVES_NUEVAS_COMBUSTIBLE}
+    cambios = diferencias(publicada, esquema(_leer(destino / "combustible.json")))
+    assert cambios == [f"$.{k}: sobra" for k in CLAVES_NUEVAS_COMBUSTIBLE]
 
     ruteo = _leer(destino / "ruteo.json")
     for plan in ("antes", "despues"):
@@ -173,7 +186,7 @@ def test_export_web_sin_ventanas_publica_el_cvrp(archivo_vias: Path, tmp_path: P
     # Con ``build --sin-ventanas`` no hay CVRPTW: la página recibe el CVRP, con la misma estructura.
     salidas, destino = tmp_path / "outputs", tmp_path / "web"
     args = ["build", "--vias", str(archivo_vias), "--salidas", str(salidas), *CHICO]
-    assert main([*args, "--sin-ventanas", "--sin-demanda"]) == 0
+    assert main([*args, "--sin-ventanas", "--sin-demanda", "--sin-calidad"]) == 0
     assert main(["export-web", "--salidas", str(salidas), "--destino", str(destino)]) == 0
     ruteo = _leer(destino / "ruteo.json")
     sin = _leer(salidas / "comparacion.json")["sin_ventanas"]
@@ -195,8 +208,11 @@ def test_export_web_compara_con_otra_copia(salidas: Path, tmp_path: Path) -> Non
     ruteo = _leer(destino / "ruteo.json")
     for clave in CLAVES_NUEVAS:
         del ruteo[clave]
+    comb = _leer(destino / "combustible.json")
+    for clave in CLAVES_NUEVAS_COMBUSTIBLE:
+        del comb[clave]
     (hoy / "ruteo.json").write_text(json.dumps(ruteo), encoding="utf-8")
-    (hoy / "combustible.json").write_text((destino / "combustible.json").read_text(encoding="utf-8"))
+    (hoy / "combustible.json").write_text(json.dumps(comb), encoding="utf-8")
     assert (
         main(["export-web", "--salidas", str(salidas), "--destino", str(destino), "--comparar", str(hoy)])
         == 0
@@ -220,3 +236,6 @@ def test_diferencias_de_estructura() -> None:
         "$.x: se esperaba 'número' y hay 'texto'"
     ]
     assert diferencias(a, esquema({"y": [{"z": "a", "w": 1}], "n": None})) == ["$.x: falta", "$.y[].w: sobra"]
+    # Un campo que a veces es nulo toma la forma de los demás; formas distintas quedan «mixta».
+    assert esquema([{"p": None, "q": [1]}, {"p": 2.5, "q": []}]) == [{"p": "número", "q": ["número"]}]
+    assert esquema([{"p": 1}, {"p": "uno"}]) == ["mixta"]
