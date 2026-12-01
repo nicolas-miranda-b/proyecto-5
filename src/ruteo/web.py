@@ -339,21 +339,18 @@ def _fusionar(a: Any, b: Any) -> Any:
     """La forma común de dos esquemas. Un nulo toma la forma del otro (una lista con nulos y números
     es una lista de números; un campo que a veces es nulo, como ``sobre_cota_pct``, es un número);
     si no hay forma común, ``"mixta"``."""
-    if a == b:
+    if b in (a, "nulo"):
         return a
     if a == "nulo":
         return b
-    if b == "nulo":
-        return a
+    comun: Any = "mixta"
     if isinstance(a, dict) and isinstance(b, dict) and a.keys() == b.keys():
         campos = {clave: _fusionar(a[clave], b[clave]) for clave in a}
-        return "mixta" if "mixta" in campos.values() else campos
-    if isinstance(a, list) and isinstance(b, list):
-        if not a or not b:
-            return a or b
-        comun = _fusionar(a[0], b[0])
-        return "mixta" if comun == "mixta" else [comun]
-    return "mixta"
+        comun = "mixta" if "mixta" in campos.values() else campos
+    elif isinstance(a, list) and isinstance(b, list):
+        elemento = _fusionar(a[0], b[0]) if a and b else None
+        comun = (a or b) if elemento is None else ("mixta" if elemento == "mixta" else [elemento])
+    return comun
 
 
 def _tipo(valor: object) -> str:
