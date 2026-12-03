@@ -2,7 +2,10 @@
 
 Este documento formula los problemas tal como están implementados: el ruteo
 (`src/ruteo/planes.py`), su costo en bolivianos (`src/ruteo/costos.py`), los días en que la flota
-no alcanza (`src/ruteo/demanda.py`) y el detector de consumo (`src/ruteo/combustible.py`). Moneda:
+no alcanza (`src/ruteo/demanda.py`), el detector de consumo y su CUSUM (`src/ruteo/combustible.py`),
+la calidad del plan contra heurísticas y una cota inferior (`src/ruteo/heuristicas.py`,
+`src/ruteo/calidad.py`), su robustez ante tiempos variables (`src/ruteo/robustez.py`) y el horario de
+cada camión (`src/ruteo/horarios.py`). Moneda:
 bolivianos (Bs); distancias en km; horizonte: un día de reparto, de 08:00 a 16:00 (el combustible,
 90 días).
 
@@ -153,7 +156,10 @@ eso se corta por **cantidad de soluciones** (`solution_limit = 5.000`): la búsq
 OR-Tools corre en un solo hilo y es determinista, así que con los mismos datos y parámetros recorre
 el mismo camino y entrega el mismo plan en cualquier máquina. Las pruebas lo comprueban corriendo
 `build` dos veces y comparando los archivos byte a byte. El límite de tiempo (900 s) queda como red de seguridad; si
-alguna vez cortara él, `comparacion.json` lo dice en `solver.corte` y `build` avisa.
+alguna vez cortara él, `comparacion.json` lo dice en `solver.corte` y `build` avisa. El corte se
+decide contando las soluciones que recorrió la búsqueda, no mirando el reloj: en una máquina lenta
+o suspendida, el reloj pasaba el límite aunque la búsqueda hubiera cortado por soluciones, y
+`corte` cambiaba sin que cambiara el plan.
 
 Convergencia sobre el escenario publicado (objetivo en minutos: manejo + atención, más la espera
 con ventanas; tiempos medidos en una sola máquina, solo como referencia):
@@ -287,11 +293,18 @@ no entra en dos, hace una tercera. El día de demanda alta le pasa a un camión,
 cajas para 180 en dos vueltas. Ese margen favorece al plan manual frente al optimizado, que hace a
 lo sumo dos.
 
+**El día normal la línea base no recarga** (§ 2): sale con cajas de más y deja pedidos sin entregar.
+Las dos reglas no son la misma. Con la de esta sección también el día normal, el plan manual entrega
+todo, con más vueltas y más costo; `correr_calidad` lo calcula y lo publica como dato de
+sensibilidad (`linea_base_con_recarga` en `outputs/calidad.json`; las cifras, en «Límites» del
+README). La línea base y la cifra principal no cambian: contra la línea base con recarga el ahorro
+sería mayor, así que el publicado es el menor de los dos.
+
 ### 6.5 Los tres días
 
 | Día | Pedidos | Regla | Plan manual | Optimizado |
 |---|---:|---|---|---|
-| Normal | 64 | una vuelta por camión | zonas fijas (§ 2) | CVRPTW (§ 3.1) |
+| Normal | 64 | una vuelta por camión | zonas fijas (§ 2) | CVRPTW (§ 3.1); el recomendado, con 30 minutos de holgura (§ 9) |
 | Demanda alta | 100 | hasta dos vueltas por camión | zonas fijas con recarga (§ 6.4) | CVRPTW con recargas y disyunciones (§ 6.1, § 6.3) |
 | Sin solución | 100 | una vuelta por camión | zonas fijas (§ 2) | CVRPTW con disyunciones (§ 6.1) |
 
@@ -325,7 +338,7 @@ las rutas: mide la decisión, no el ruteo.
 ### 6.7 Límite de soluciones en los días de 100 pedidos
 
 Los cuatro modelos de 100 pedidos se cortan en **1.000 soluciones** (`LIMITE_SOLUCIONES_DEMANDA`),
-no en 5.000, para que `make reproducir` siga en unos dos minutos. Lo mismo, con 2.000 y 5.000
+no en 5.000, para que `make reproducir` siga en unos tres minutos. Lo mismo, con 2.000 y 5.000
 (objetivo en minutos, sin la penalidad de los pedidos fuera; tiempos en una sola máquina, solo como
 referencia):
 
@@ -403,3 +416,147 @@ Como la simulación conoce el rendimiento sin anomalía, los **litros en juego**
 
 La **curva de sensibilidad** repite todo para umbrales de 2,0 a 6,0 cada 0,25. Se recalcula entera
 para cada umbral, porque la historia sin alertas depende del umbral.
+
+### 7.2 CUSUM: alzas chicas y sostenidas
+
+El z robusto compara cada día con la historia: ve un pico de un día, pero un alza de 5 % sostenida
+dos semanas (ralentí, un inyector que gotea, un desvío diario) queda dentro de la variación normal
+de cada día (±4,5 %) y no lo pasa nunca. Un gráfico de control **CUSUM** de una cola acumula lo
+que el z de cada día pasa de una referencia `k` (`combustible.cusum`):
+
+```
+S_t  = max(0, S_(t−1) + min(z_t, 3,5) − k)          k = 0,5
+alarma_t  ⇔  S_t > h                                 h = 5; tras una alarma, S vuelve a 0
+```
+
+- **Sobre el mismo z**: misma mediana, misma MAD y misma historia sin alertas que el detector;
+  el CUSUM no estima nada nuevo.
+- **z acotado en 3,5**: un pico de un día ya lo marca el z; sin el tope, un faltante dispararía
+  también al CUSUM y no agregaría información.
+- **`k` y `h` de manual** (Montgomery, *Introduction to Statistical Quality Control*): `k = 0,5`
+  apunta a corrimientos de una desviación estándar y `h = 5` da, con datos normales, una falsa alarma
+  cada ~465 días. Se fijaron antes de mirar los resultados.
+- **Detector combinado** (`con_cusum`): alerta si el z pasa 3,5 **o** si el CUSUM da alarma. Nunca
+  pierde una alerta del z.
+
+**Validación con anomalías sembradas** (`combustible.validar`, semilla `SEMILLA + 3`). Para cada
+tamaño, 200 series de un camión simulado como los de la flota (§ 7.1): un pico de un día (5 % a 45 %)
+en un día al azar desde el 21, o un alza de 14 días (3 % a 25 %) que empieza al azar desde el 31.
+Las falsas alarmas se cuentan en otras 200 series limpias (15.200 días-camión). Los dos detectores
+ven las mismas series. Se informa, por tamaño, la proporción de anomalías con al menos una alerta
+mientras duran y los días hasta la primera.
+
+**Qué no hace.** No separa un alza de combustible de un cambio legítimo (más carga, otra ruta, la
+temporada de lluvias): avisa que el camión gasta distinto, y alguien lo revisa. El precio del CUSUM
+son más falsas alarmas: en la flota simulada baja la proporción de alertas que eran anomalías (la
+precisión; las dos cifras están en la tabla de control del README, junto a lo que se gana en
+detección). Si la flota cambia de nivel por una razón conocida, la historia hay que reiniciarla a
+mano (una ventana móvil lo haría sola: no se implementó, porque en la simulación no hay cambios
+legítimos de nivel contra los que medirla).
+
+## 8. Qué tan bueno es el plan
+
+### 8.1 Heurísticas
+
+El mismo día normal se arma con cuatro métodos sin solver (`heuristicas.py`), sobre el tiempo de
+manejo en **segundos enteros** (redondeado hacia arriba, el mayor de los dos sentidos) y con
+empates por índice, para que no dependan del último bit de la matriz:
+
+| Método | Qué hace | Capacidad | Ventanas |
+|---|---|:---:|:---:|
+| Vecino más cercano | Un camión a la vez, siempre al cliente pendiente más cercano que todavía le entra | sí | no |
+| Ahorros (Clarke y Wright, 1964) | Una ruta por cliente; une rutas por extremos, de mayor a menor ahorro `c_i0 + c_0j − c_ij`, si la carga entra (versión paralela) | sí | no |
+| Ahorros + búsqueda local | 2-opt dentro de cada ruta, mover un cliente y cambiar dos entre rutas, siempre el primer movimiento que acorta, hasta que ninguno acorta | sí | no |
+| Inserción (Solomon, 1987, al estilo de I1) | Cada ruta arranca con el pendiente cuya ventana cierra antes; después inserta, en su posición más barata que respeta ventanas, capacidad y jornada, el que más ahorra frente a una ruta propia | sí | sí |
+
+Todos se miden con `evaluar` (§ 4), con ventanas, y se valorizan con § 4.2. Ninguno limita la
+cantidad de camiones; en el día publicado todos usan cinco.
+
+### 8.2 Cota inferior
+
+Relajación lineal de la formulación de dos índices del CVRP (Laporte y Nobert, 1983), resuelta con
+GLOP, el simplex de OR-Tools (`calidad.cota_inferior`):
+
+```
+min   Σ_(i<j) c_ij x_ij
+s.a.  Σ_j x_ij = 2                         ∀ i ∈ V          (grado 2 en cada cliente)
+      Σ_j x_0j ≥ 2 ⌈Σ q_i / Q⌉                              (salen los camiones que hacen falta)
+      Σ_(i∈S, j∉S) x_ij ≥ 2 ⌈q(S) / Q⌉       ∀ S ⊆ V          (cortes de capacidad)
+      0 ≤ x_ij ≤ 1,   0 ≤ x_0j ≤ 2
+```
+
+- `c_ij` = segundos de manejo **redondeados hacia abajo**, el menor de los dos sentidos: el manejo
+  medido de cualquier plan es mayor o igual.
+- Los cortes de capacidad son demasiados para escribirlos todos: se agregan por rondas los que la
+  solución del momento viola, hasta 50 por ronda y 60 rondas. Candidatos: las componentes conexas
+  de la solución sin el depósito y, desde cada cliente, el conjunto que crece sumando al vecino más
+  unido. Cada ronda da una cota válida; la del día publicado termina cuando la separación ya no
+  encuentra cortes (18 rondas, 555 cortes).
+- **Vale** para todo plan que respete la capacidad, use los camiones que use, con o sin ventanas.
+  **No vale** para el plan por zonas, que pasa la capacidad.
+- **Qué no da.** No es el óptimo: la separación es heurística (una exacta, como la de CVRPSEP, la
+  subiría algo) y no mira las ventanas. «+8,7 % sobre la cota» quiere decir que el plan maneja,
+  **como mucho**, 8,7 % más que el óptimo: el óptimo está entre la cota y el plan, no se sabe dónde.
+  Con ventanas, el óptimo está más arriba que la cota, y la distancia real es como mucho la que se
+  informa.
+- **De qué plan es cada cifra.** Cada plan se compara con la misma cota. El CVRPTW sin holgura queda
+  a +8,7 %; el recomendado (30 minutos de holgura, § 9), a +7,6 %. El +4,3 % es del CVRP sin
+  ventanas, que incumple 10 horarios: no dice nada de un plan que los cumple.
+- **Comprobado** contra la fuerza bruta (todas las particiones y órdenes) en un caso de seis clientes:
+  la cota no pasa al óptimo y queda por encima del 80 % de él.
+- **Determinismo.** Las soluciones del simplex se redondean a seis decimales antes de buscar cortes,
+  los candidatos se ordenan por violación y por sus clientes, y la cota se publica con un decimal.
+
+## 9. Robustez: tiempos variables y holgura
+
+El plan se arma con tiempos fijos. `robustez.simular` ejecuta el mismo plan (mismas rutas y horas de
+salida) en 2.000 días simulados (semilla `SEMILLA + 2`) con:
+
+| Fuente de variación | Distribución (supuesto) | Media |
+|---|---|---:|
+| Tráfico del día, común a todos los tramos | triangular (0,9; 1,0; 1,2) × el tiempo del tramo | 1,03 |
+| Cada tramo, independiente | triangular (0,8; 1,0; 1,5) × | 1,10 |
+| Atención de cada cliente | triangular (5; 6; 10) minutos | 7 |
+
+El chofer sigue el plan: sale a la hora prevista, espera si llega antes de que abra el cliente y, si
+llega después del cierre, atiende igual (cuenta como tarde) y sigue. Se informa, por parada, la
+proporción de días que llega tarde y el atraso del peor de cada diez días; por plan, las entregas
+tarde por día (media, cuantil 90 e histograma), los días con alguna tarde y los días en que algún
+camión vuelve pasadas las 16:00.
+
+**Holgura.** El mismo CVRPTW se resuelve con cada ventana cerrada 15 y 30 minutos antes (sin cerrar
+antes de que abra), con el mismo límite de soluciones; las salidas son las de ese plan, y se simula
+contra las ventanas **originales**. Los tres planes se simulan con la misma semilla.
+
+**El plan recomendado** es el de 30 minutos (`HOLGURA_RECOMENDADA_MIN`). No lo elige una regla: es
+una decisión tomada mirando esta simulación, y se evalúa con los mismos días simulados con los que
+se eligió. Sus rutas, su costo, su ahorro frente a las zonas fijas, su distancia a la cota y sus
+tardanzas simuladas van en la clave `recomendado` de `outputs/calidad.json`; el modelo de ruteo es
+el de § 3.1, sin cambios.
+
+**Determinismo.** Solo sorteos uniformes (`Generator.random`, exactos a partir de los bits) y la
+inversa de la triangular, que usa raíz cuadrada y operaciones básicas, redondeadas igual en cualquier
+procesador: no hay exponenciales ni logaritmos de la biblioteca del sistema.
+
+**Qué no hace.** Los factores son supuestos, no medidos: con el GPS de la flota se estiman por
+tramo y franja horaria. No hay correlación entre tramos cercanos más allá del factor del día, ni
+reacción del chofer (no reordena la ruta si viene atrasado). El plan con 30 minutos de holgura
+recorre medio kilómetro más que el plan sin holgura, pero sus rutas duran menos (el objetivo de la
+búsqueda es la duración, § 3.1) y cuesta lo mismo. Que dure menos dice que la búsqueda no es exacta
+(§ 5: con más soluciones el CVRPTW también baja): todo plan que cumple las ventanas recortadas
+cumple las originales, así que con una búsqueda exacta el plan con holgura nunca duraría menos. La
+holgura no es gratis en general; aquí es barata.
+
+## 10. El día en el tiempo
+
+`horarios.horario` arma, para cada camión de un plan, sus tramos (manejo, espera y atención) desde
+que sale hasta que vuelve, con la ventana y el margen de cada parada (minutos entre el inicio de la
+atención y el cierre). `horarios.animacion` da la posición de cada camión cada dos
+minutos, interpolada sobre los nodos de la red con el tiempo de cada tramo (`min` del grafo), quieta
+en el cliente mientras espera o atiende y en el depósito antes de salir y después de volver. Solo
+reordena lo que ya midió `evaluar`; no resuelve nada.
+
+Se arma para dos planes, en `outputs/linea_tiempo.json`: el CVRPTW sin holgura (claves `horario` y
+`animacion`, las que ya leía la página) y el recomendado (clave `recomendado`, con su propio
+`horario` y `animacion`). El del recomendado se mide contra las ventanas que pidió cada cliente, no
+contra las recortadas: el margen que muestra es el que de verdad le queda a cada cierre.

@@ -3,8 +3,9 @@
 Las salidas no llevan horas ni tiempos de cómputo: dos corridas con la misma semilla escriben
 archivos idénticos, byte a byte.
 
-* ``rutas_antes.geojson``, ``rutas_despues.geojson``, ``rutas_despues_ventanas.geojson``:
-  rutas (líneas sobre la red), depósito y clientes, para abrir en QGIS o en GitHub;
+* ``rutas_antes.geojson``, ``rutas_despues.geojson``, ``rutas_despues_ventanas.geojson`` y
+  ``rutas_recomendado.geojson`` (el plan con holgura): rutas (líneas sobre la red), depósito y
+  clientes, para abrir en QGIS o en GitHub;
 * ``comparacion.json``: escenario, clientes, cada plan con sus rutas y los ahorros;
 * ``combustible_diario.csv``: los 90 días de cada unidad, con su z y su alerta;
 * ``combustible_alertas.csv``: solo los días alertados;
@@ -13,7 +14,15 @@ archivos idénticos, byte a byte.
   optimizado de cada uno (costo en Bs, entregas a tiempo, rutas), los pedidos que no entran y por
   qué, las salidas de recuperación, la recomendada y su sensibilidad a los precios;
 * ``escenarios.csv``, ``recuperacion.csv`` y ``pedidos_fuera.csv``: lo mismo, en tablas;
-* ``resumen.json``: las cifras principales y los supuestos.
+* ``resumen.json``: las cifras principales y los supuestos;
+* ``calidad.json``: el día normal armado con heurísticas clásicas y con OR-Tools, contra una cota
+  inferior del manejo; la robustez del plan con ventanas (sin holgura y con 15 y 30 minutos) ante
+  tiempos variables; el plan **recomendado** (el de 30 minutos de holgura) con sus rutas, su costo,
+  su ahorro y sus tardanzas simuladas; y la línea base con recarga, como dato de sensibilidad;
+* ``linea_tiempo.json``: el horario de cada camión y los pasos de su animación, del plan sin holgura
+  (``horario`` y ``animacion``) y del recomendado (``recomendado``);
+* ``combustible_control.json``: el CUSUM de cada unidad y la validación de los dos detectores con
+  anomalías sembradas.
 """
 
 from __future__ import annotations
@@ -29,8 +38,11 @@ from pathlib import Path
 from typing import Any
 
 from ruteo import __version__
+from ruteo import calidad as cq
 from ruteo import combustible as cb
 from ruteo import demanda as dm
+from ruteo import horarios as hr
+from ruteo import robustez as rb
 from ruteo.config import (
     ALQUILER_CAMION_DIA_BS,
     CONSUMO_REPARTO_L100,
@@ -42,10 +54,21 @@ from ruteo.config import (
     RECARGA_MIN,
     RECARGO_HORA_EXTRA,
     SEMILLA,
+    SEMILLA_CONTROL,
+    SEMILLA_ROBUSTEZ,
     VELOCIDAD_KMH,
 )
+from ruteo.costos import costo_plan, entregas
 from ruteo.escenario import TIPOS_VENTANA, Escenario, Matrices, calcular_matrices, simular_escenario
-from ruteo.planes import LIMITE_SOLUCIONES, Plan, ahorro, evaluar, plan_antes, plan_despues
+from ruteo.planes import (
+    LIMITE_SOLUCIONES,
+    Plan,
+    ahorro,
+    evaluar,
+    plan_antes,
+    plan_antes_con_recarga,
+    plan_despues,
+)
 from ruteo.red import Red, resumen_red
 
 DATOS_REALES = ["Red vial de Santa Cruz de la Sierra: © colaboradores de OpenStreetMap, licencia ODbL."]
@@ -76,6 +99,36 @@ class Combustible:
     detecciones: list[cb.Deteccion]
     evaluacion: cb.Evaluacion
     curva: list[cb.Evaluacion]
+    combinadas: list[cb.Deteccion]  # z robusto o CUSUM
+    evaluacion_combinada: cb.Evaluacion
+    validacion: cb.Validacion
+
+
+@dataclass(frozen=True)
+class Recomendado:
+    """El plan que se recomienda para el día normal: el CVRPTW resuelto con holgura, con las horas
+    de salida de ese plan, y su horario y su animación contra las ventanas que pidió cada cliente."""
+
+    holgura_min: int
+    plan: Plan
+    horario: list[dict[str, Any]]
+    animacion: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class Calidad:
+    """Qué tan bueno es el plan del día normal y qué tan robusto (ver :mod:`ruteo.calidad` y
+    :mod:`ruteo.robustez`), el horario del plan sin holgura, el plan recomendado (con holgura) y el
+    plan manual con la regla de recarga, para la sensibilidad de la línea base."""
+
+    cota: cq.Cota
+    metodos: list[cq.Metodo]
+    holguras: dict[int, Plan]  # minutos de holgura → plan (0 = sin holgura)
+    robustez: dict[int, rb.Resultado]
+    horario: list[dict[str, Any]]  # del plan sin holgura
+    animacion: dict[str, Any]
+    manual_con_recarga: Plan
+    recomendado: Recomendado | None = None  # ``None`` si no se resolvió con ventanas
 
 
 def correr_ruteo(
@@ -132,15 +185,81 @@ def correr_ruteo(
     )
 
 
-def correr_combustible(semilla: int = SEMILLA + 1, umbral: float = cb.UMBRAL) -> Combustible:
+def correr_combustible(
+    semilla: int = SEMILLA + 1,
+    umbral: float = cb.UMBRAL,
+    replicas: int = cb.REPLICAS_VALIDACION,
+    semilla_validacion: int = SEMILLA_CONTROL,
+) -> Combustible:
     flota = cb.simular_flota(semilla)
     detecciones = cb.detectar_flota(flota, umbral)
+    combinadas = [cb.con_cusum(d) for d in detecciones]
     return Combustible(
         semilla=semilla,
         flota=flota,
         detecciones=detecciones,
         evaluacion=cb.evaluar(flota, detecciones, umbral),
         curva=cb.curva_sensibilidad(flota, cb.UMBRALES_CURVA),
+        combinadas=combinadas,
+        evaluacion_combinada=cb.evaluar(flota, combinadas, umbral),
+        validacion=cb.validar(semilla_validacion, replicas=replicas, umbral=umbral),
+    )
+
+
+def correr_calidad(
+    grafo: Red,
+    ruteo: Ruteo,
+    *,
+    limite_soluciones: int = LIMITE_SOLUCIONES,
+    costo_fijo_min: float = 0.0,
+    dias_robustez: int = rb.DIAS_SIMULADOS,
+    semilla: int = SEMILLA_ROBUSTEZ,
+) -> Calidad:
+    """Heurísticas y cota inferior del día normal, robustez del plan con ventanas (con y sin
+    holgura), el plan recomendado (el de :data:`ruteo.robustez.HOLGURA_RECOMENDADA_MIN` minutos de
+    holgura) y los horarios del plan sin holgura y del recomendado."""
+    e, m = ruteo.escenario, ruteo.matrices
+    sin_holgura = ruteo.despues_ventanas or ruteo.despues
+    holguras: dict[int, Plan] = {}
+    robustez: dict[int, rb.Resultado] = {}
+    recomendado: Recomendado | None = None
+    if ruteo.despues_ventanas is not None:
+        holguras[0] = ruteo.despues_ventanas
+        for minutos in rb.HOLGURAS_MIN:
+            # Se resuelve y se fijan las salidas con las ventanas recortadas; se mide con las originales.
+            holguras[minutos] = plan_despues(
+                rb.con_holgura(e, minutos),
+                m,
+                con_ventanas=True,
+                costo_fijo_min=costo_fijo_min,
+                limite_soluciones=limite_soluciones,
+                nombre=f"después (CVRP con ventanas, {minutos} min de holgura)",
+            )
+        for minutos, plan in holguras.items():
+            # Misma semilla para todos: los planes se comparan con los mismos días simulados.
+            robustez[minutos] = rb.simular(
+                plan, e, m, holgura_min=minutos, dias=dias_robustez, semilla=semilla
+            )
+        # El horario del recomendado se mide con las ventanas que pidió cada cliente (``e``), no con
+        # las recortadas: el margen de cada parada es el que queda hasta su cierre de verdad.
+        elegido = holguras[rb.HOLGURA_RECOMENDADA_MIN]
+        recomendado = Recomendado(
+            holgura_min=rb.HOLGURA_RECOMENDADA_MIN,
+            plan=elegido,
+            horario=hr.horario(elegido, e, m),
+            animacion=hr.animacion(grafo, elegido, e, m),
+        )
+    return Calidad(
+        cota=cq.cota_inferior(e, m),
+        metodos=cq.comparar_metodos(e, m, ruteo.antes, ruteo.despues, ruteo.despues_ventanas),
+        holguras=holguras,
+        robustez=robustez,
+        horario=hr.horario(sin_holgura, e, m),
+        animacion=hr.animacion(grafo, sin_holgura, e, m),
+        # La regla del día de demanda alta (volver a cargar cuando no entra el próximo pedido),
+        # aplicada al día normal: no cambia la línea base, mide cuánto depende de ella el ahorro.
+        manual_con_recarga=plan_antes_con_recarga(e, m),
+        recomendado=recomendado,
     )
 
 
@@ -578,7 +697,14 @@ def resumen_demanda(datos: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def resumen(ruteo: Ruteo, comb: Combustible, demanda: dict[str, Any] | None = None) -> dict[str, Any]:
+def resumen(
+    ruteo: Ruteo,
+    comb: Combustible,
+    demanda: dict[str, Any] | None = None,
+    calidad: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """``resumen.json``. ``demanda`` y ``calidad`` son lo que va a ``escenarios.json`` y a
+    ``calidad.json`` (ya serializado), si ``build`` los calculó."""
     ev = comb.evaluacion
     ah = ahorro(ruteo.antes, ruteo.despues)
     salida_ruteo: dict[str, Any] = {
@@ -601,6 +727,16 @@ def resumen(ruteo: Ruteo, comb: Combustible, demanda: dict[str, Any] | None = No
         }
     if demanda is not None:
         salida_ruteo["demanda"] = resumen_demanda(demanda)
+    if calidad is not None and "recomendado" in calidad:
+        rec = calidad["recomendado"]
+        salida_ruteo["recomendado"] = {
+            "holgura_min": rec["holgura_min"],
+            **{k: rec["plan"][k] for k in ("km", "horas", "camiones")},
+            **{k: rec[k] for k in ("costo_bs", "a_tiempo", "pedidos", "sobre_cota_pct", "ahorro")},
+            "diesel_ahorrado": costo_diesel(rec["ahorro"]["km"]),
+            "tardias_media": rec["simulacion"]["tardias_media"],
+            "p_alguna_tarde_pct": rec["simulacion"]["p_alguna_tarde_pct"],
+        }
     return {
         "proyecto": "Ruteo de reparto y control de combustible",
         "version": __version__,
@@ -645,7 +781,7 @@ def escribir_json(ruta: Path, datos: object, compacto: bool = False) -> None:
         texto = json.dumps(datos, ensure_ascii=False, separators=(",", ":"))
     else:
         texto = json.dumps(datos, ensure_ascii=False, indent=2)
-    ruta.write_text(texto + "\n", encoding="utf-8")
+    ruta.write_text(texto + "\n", encoding="utf-8", newline="\n")
 
 
 def _escribir_csv(ruta: Path, columnas: Sequence[str], filas: Sequence[Sequence[object]]) -> None:
@@ -742,7 +878,305 @@ def escribir_combustible(comb: Combustible, salidas: Path) -> None:
     )
 
 
-def escribir(ruteo: Ruteo, comb: Combustible, salidas: Path, demanda: dm.Demanda | None = None) -> list[Path]:
+# --------------------------------------------------------------------------- #
+# Calidad del plan, robustez, horario y control de combustible
+# --------------------------------------------------------------------------- #
+
+
+def _pct(valor: float, digitos: int = 1) -> float:
+    return round(100 * valor, digitos)
+
+
+def _costo_bs(plan: Plan, camiones_propios: int) -> int:
+    """Como en ``demanda.Medicion.costo_bs``: la suma de las partes ya redondeadas."""
+    c = costo_plan(plan, camiones_propios)
+    return round(c.diesel_bs) + round(c.tripulacion_bs) + round(c.alquiler_bs)
+
+
+def calidad_a_dict(calidad: Calidad, ruteo: Ruteo) -> dict[str, Any]:
+    """``calidad.json``: los métodos contra la cota, la robustez del plan con ventanas, el plan
+    recomendado y la sensibilidad de la línea base."""
+    e = ruteo.escenario
+    cota = calidad.cota
+    metodos = []
+    for metodo in calidad.metodos:
+        p = metodo.plan
+        manejo = round(metodo.manejo_min, 1)
+        metodos.append(
+            {
+                "clave": metodo.clave,
+                "nombre": metodo.nombre,
+                "mira_capacidad": metodo.mira_capacidad,
+                "mira_ventanas": metodo.mira_ventanas,
+                "km": round(p.km, 1),
+                "manejo_min": manejo,
+                "horas": round(p.horas, 1),
+                "camiones": p.camiones,
+                "cajas_de_mas": p.cajas_de_mas,
+                "ventanas_incumplidas": p.ventanas_incumplidas,
+                "a_tiempo": metodo.a_tiempo,
+                "pedidos": metodo.pedidos,
+                "costo_bs": metodo.costo_bs,
+                # Lo más que puede estar por encima del óptimo; solo si respeta la capacidad, porque
+                # la cota vale para esos planes.
+                "sobre_cota_pct": round(100 * (manejo / cota.manejo_min - 1), 1)
+                if p.cajas_de_mas == 0
+                else None,
+            }
+        )
+    datos: dict[str, Any] = {
+        "escenario": {
+            "pedidos": e.n,
+            "cajas": e.cajas_totales,
+            "camiones": e.camiones,
+            "capacidad": e.capacidad,
+        },
+        "cota": {
+            "manejo_min": cota.manejo_min,
+            "camiones_minimos": cota.camiones_minimos,
+            "cortes": cota.cortes,
+            "rondas": cota.rondas,
+            "completa": cota.completa,
+            "metodo": "relajación lineal con cortes de capacidad (GLOP)",
+        },
+        "metodos": metodos,
+    }
+    if calidad.robustez:
+        v = rb.VARIABILIDAD
+        planes = []
+        for minutos, res in calidad.robustez.items():
+            plan = calidad.holguras[minutos]
+            # El costo con las salidas que fija el plan, medido con las ventanas originales.
+            planes.append(
+                {
+                    "holgura_min": minutos,
+                    "nombre": plan.nombre,
+                    "km": round(plan.km, 1),
+                    "horas": round(plan.horas, 1),
+                    "camiones": plan.camiones,
+                    "costo_bs": _costo_bs(plan, e.camiones),
+                    "objetivo_min": plan.solver.get("objetivo_min"),
+                    **_simulacion_a_dict(res),
+                }
+            )
+        de_cliente = {m: {p.cliente: p for p in res.paradas} for m, res in calidad.robustez.items()}
+        base = calidad.robustez[0]
+        datos["robustez"] = {
+            "dias_simulados": base.dias,
+            "semilla": SEMILLA_ROBUSTEZ,
+            "supuestos": {
+                "factor_dia": [v.dia.minimo, v.dia.moda, v.dia.maximo],
+                "factor_tramo": [v.tramo.minimo, v.tramo.moda, v.tramo.maximo],
+                "atencion_min": [v.atencion_min.minimo, v.atencion_min.moda, v.atencion_min.maximo],
+                "distribucion": "triangular (mínimo, moda, máximo)",
+            },
+            "planes": planes,
+            "paradas": [
+                {
+                    "cliente": p.cliente,
+                    "camion": p.camion,
+                    "orden": p.orden,
+                    "inicio_plan_min": p.inicio_plan_min,
+                    "cierra_min": p.cierra_min,
+                    "margen_min": round(p.cierra_min - p.inicio_plan_min, 1),
+                    "atraso_p90_min": p.atraso_p90_min,
+                    "p_tarde_pct": {str(m): _pct(de_cliente[m][p.cliente].p_tarde) for m in calidad.robustez},
+                }
+                for p in base.paradas
+            ],
+        }
+    if calidad.recomendado is not None:
+        datos["recomendado"] = recomendado_a_dict(calidad, ruteo)
+    datos["linea_base_con_recarga"] = linea_base_con_recarga_a_dict(calidad, ruteo)
+    return datos
+
+
+def _ahorro_bs(costo_antes: int, costo_despues: int) -> dict[str, Any]:
+    """Ahorro de costo entre dos planes, en Bs por día, en % y al año."""
+    diferencia = costo_antes - costo_despues
+    return {
+        "costo_bs": diferencia,
+        "costo_pct": round(100 * diferencia / costo_antes, 1) if costo_antes else 0.0,
+        "costo_bs_anio": int(round(diferencia * DIAS_REPARTO_ANIO, -2)),
+    }
+
+
+def _simulacion_a_dict(res: rb.Resultado) -> dict[str, Any]:
+    return {
+        "tardias_media": round(res.tardias_media, 2),
+        "p_alguna_tarde_pct": _pct(res.p_alguna_tarde),
+        "tardias_p50": res.tardias_cuantil(0.5),
+        "tardias_p90": res.tardias_cuantil(0.9),
+        "p_vuelve_tarde_pct": _pct(res.p_vuelve_tarde),
+        "histograma_tardias": rb.histograma(res.tardias_por_dia),
+    }
+
+
+def recomendado_a_dict(calidad: Calidad, ruteo: Ruteo) -> dict[str, Any]:
+    """El plan recomendado: sus rutas, su costo, cuánto ahorra frente a las zonas fijas (medidas con
+    ventanas), su distancia a la cota y sus tardanzas simuladas, en total y por parada.
+
+    El plan se resolvió con las ventanas recortadas, pero todo se mide contra las que pidió cada
+    cliente: una atención dentro de la ventana recortada está dentro de la original, y la espera
+    no cambia porque la hora de apertura es la misma.
+    """
+    rec = calidad.recomendado
+    if rec is None:
+        raise ValueError("No hay plan recomendado: build no resolvió el plan con ventanas.")
+    e, plan = ruteo.escenario, rec.plan
+    res = calidad.robustez[rec.holgura_min]
+    ent = entregas(plan, e)
+    manejo = round(plan.manejo_horas * 60, 1)
+    costo = _costo_bs(plan, e.camiones)
+    return {
+        "holgura_min": rec.holgura_min,
+        "nombre": f"OR-Tools con ventanas y {rec.holgura_min} min de holgura",
+        "manejo_min": manejo,
+        "sobre_cota_pct": round(100 * (manejo / calidad.cota.manejo_min - 1), 1),
+        "costo_bs": costo,
+        "a_tiempo": ent.a_tiempo,
+        "pedidos": ent.pedidos,
+        "ahorro": {
+            **ahorro(ruteo.antes_ventanas, plan),
+            **_ahorro_bs(_costo_bs(ruteo.antes_ventanas, e.camiones), costo),
+        },
+        "simulacion": {"dias_simulados": res.dias, **_simulacion_a_dict(res)},
+        "paradas": [
+            {
+                "cliente": p.cliente,
+                "camion": p.camion,
+                "orden": p.orden,
+                "inicio_plan_min": p.inicio_plan_min,
+                "cierra_min": p.cierra_min,
+                "margen_min": round(p.cierra_min - p.inicio_plan_min, 1),
+                "atraso_p90_min": p.atraso_p90_min,
+                "p_tarde_pct": _pct(p.p_tarde),
+            }
+            for p in res.paradas
+        ],
+        "plan": plan_a_dict(plan),
+    }
+
+
+def linea_base_con_recarga_a_dict(calidad: Calidad, ruteo: Ruteo) -> dict[str, Any]:
+    """Sensibilidad de la línea base: el plan por zonas del día normal con la regla del día de
+    demanda alta (el chofer vuelve a cargar cuando el próximo pedido no le entra), y cuánto
+    ahorraría frente a él cada plan optimizado. La línea base publicada no cambia."""
+    e = ruteo.escenario
+    con = dm.medir(calidad.manual_con_recarga, e, e.camiones)
+    sin = dm.medir(ruteo.antes_ventanas, e, e.camiones)
+
+    def cifras(m: dm.Medicion) -> dict[str, Any]:
+        return {
+            "km": round(m.plan.km, 1),
+            "horas": round(m.plan.horas, 1),
+            "camiones": m.plan.camiones,
+            "vueltas": m.plan.vueltas,
+            "costo_bs": m.costo_bs,
+            "entregados": m.entregas.entregados,
+            "a_tiempo": m.entregas.a_tiempo,
+            "pedidos": m.entregas.pedidos,
+            "cajas_de_mas": m.plan.cajas_de_mas,
+        }
+
+    optimizados: dict[int, Plan] = {}
+    if ruteo.despues_ventanas is not None:
+        optimizados[0] = ruteo.despues_ventanas
+    if calidad.recomendado is not None:
+        optimizados[calidad.recomendado.holgura_min] = calidad.recomendado.plan
+    return {
+        "regla": "el chofer vuelve al depósito a cargar cuando el próximo pedido ya no le entra",
+        "con_recarga": cifras(con),
+        "sin_recarga": cifras(sin),
+        # Por minutos de holgura del plan optimizado (0 = sin holgura): el ahorro frente a cada
+        # línea base.
+        "ahorro": [
+            {
+                "holgura_min": minutos,
+                "con_recarga": _ahorro_bs(con.costo_bs, _costo_bs(plan, e.camiones)),
+                "sin_recarga": _ahorro_bs(sin.costo_bs, _costo_bs(plan, e.camiones)),
+            }
+            for minutos, plan in optimizados.items()
+        ],
+    }
+
+
+def _acierto_a_dict(a: cb.Acierto) -> dict[str, Any]:
+    demora = a.demora_media
+    return {
+        "detectadas": a.detectadas,
+        "replicas": a.replicas,
+        "p_detecta_pct": _pct(a.p_detecta),
+        "dias_marcados_pct": _pct(a.marcados),
+        "demora_media_dias": None if demora is None else round(demora, 1),
+    }
+
+
+def _evaluacion_a_dict(ev: cb.Evaluacion) -> dict[str, Any]:
+    return {
+        "faltantes_detectados": ev.faltantes_detectados,
+        "faltantes": ev.faltantes,
+        "ralenti_dias_marcados": ev.ralenti_dias_marcados,
+        "ralenti_dias": ev.ralenti_dias,
+        "ralenti_dias_hasta_alerta": ev.ralenti_dias_hasta_alerta,
+        "falsas_alarmas": ev.falsas,
+        "falsas_por_mil_dias": round(ev.falsas_por_mil, 1),
+        "precision": round(ev.precision, 3),
+    }
+
+
+def control_a_dict(comb: Combustible) -> dict[str, Any]:
+    """``combustible_control.json``: el CUSUM de cada unidad, los dos detectores sobre la flota y la
+    validación con anomalías sembradas."""
+    v = comb.validacion
+    unidades = []
+    for unidad, det in zip(comb.flota.unidades, comb.detecciones, strict=True):
+        control = cb.cusum(det.z)
+        unidades.append(
+            {
+                "unidad": unidad.nombre,
+                "s": [None if math.isnan(float(x)) else round(float(x), 2) for x in control.s],
+                "alarma": [int(a) for a in control.alarma],
+            }
+        )
+    return {
+        "k": cb.CUSUM_K,
+        "h": cb.CUSUM_H,
+        "tope_z": cb.UMBRAL,
+        "flota": {
+            "z": _evaluacion_a_dict(comb.evaluacion),
+            "z_cusum": _evaluacion_a_dict(comb.evaluacion_combinada),
+        },
+        "unidades": unidades,
+        "validacion": {
+            "semilla": SEMILLA_CONTROL,
+            "replicas": v.replicas,
+            "duracion_alza_dias": cb.DURACION_ALZA,
+            "picos": [
+                {"magnitud_pct": _pct(m, 0), "z": _acierto_a_dict(a), "z_cusum": _acierto_a_dict(b)}
+                for m, (a, b) in v.picos.items()
+            ],
+            "alzas": [
+                {"magnitud_pct": _pct(m, 0), "z": _acierto_a_dict(a), "z_cusum": _acierto_a_dict(b)}
+                for m, (a, b) in v.alzas.items()
+            ],
+            "dias_limpios": v.dias_limpios,
+            "falsas": {"z": v.falsas[0], "z_cusum": v.falsas[1]},
+            "falsas_por_mil_dias": {
+                "z": round(v.falsas_por_mil(0), 1),
+                "z_cusum": round(v.falsas_por_mil(1), 1),
+            },
+        },
+    }
+
+
+def escribir(
+    ruteo: Ruteo,
+    comb: Combustible,
+    salidas: Path,
+    demanda: dm.Demanda | None = None,
+    calidad: Calidad | None = None,
+) -> list[Path]:
     """Escribe todas las salidas de ``build`` y devuelve sus rutas."""
     salidas.mkdir(parents=True, exist_ok=True)
     planes = {"rutas_antes.geojson": ruteo.antes, "rutas_despues.geojson": ruteo.despues}
@@ -754,6 +1188,28 @@ def escribir(ruteo: Ruteo, comb: Combustible, salidas: Path, demanda: dm.Demanda
     datos = None if demanda is None else escenarios(demanda)
     if datos is not None:
         escribir_demanda(datos, salidas)
-    escribir_json(salidas / "resumen.json", resumen(ruteo, comb, datos))
+    datos_calidad = None if calidad is None else calidad_a_dict(calidad, ruteo)
+    escribir_json(salidas / "resumen.json", resumen(ruteo, comb, datos, datos_calidad))
     escribir_combustible(comb, salidas)
+    escribir_json(salidas / "combustible_control.json", control_a_dict(comb))
+    if calidad is not None:
+        escribir_json(salidas / "calidad.json", datos_calidad)
+        sin_holgura = ruteo.despues_ventanas or ruteo.despues
+        # ``horario`` y ``animacion`` son del plan sin holgura (el ``despues`` de la página); los del
+        # plan recomendado van aparte, en ``recomendado``.
+        linea: dict[str, Any] = {
+            "plan": sin_holgura.nombre,
+            "horario": calidad.horario,
+            "animacion": calidad.animacion,
+        }
+        rec = calidad.recomendado
+        if rec is not None:
+            linea["recomendado"] = {
+                "plan": rec.plan.nombre,
+                "holgura_min": rec.holgura_min,
+                "horario": rec.horario,
+                "animacion": rec.animacion,
+            }
+            escribir_json(salidas / "rutas_recomendado.geojson", geojson_plan(ruteo, rec.plan), compacto=True)
+        escribir_json(salidas / "linea_tiempo.json", linea, compacto=True)
     return sorted(p for p in salidas.iterdir() if p.is_file())

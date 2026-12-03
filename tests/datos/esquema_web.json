@@ -5,27 +5,27 @@
     ],
     "clientes": [
       {
-        "cajas": "número",
+        "lon": "número",
         "lat": "número",
-        "lon": "número"
+        "cajas": "número"
       }
     ],
     "capacidad": "número",
     "antes": {
       "rutas": [
         {
-          "carga": "número",
+          "vehiculo": "número",
+          "paradas": [
+            "número"
+          ],
           "km": "número",
+          "min": "número",
+          "carga": "número",
           "linea": [
             [
               "número"
             ]
-          ],
-          "min": "número",
-          "paradas": [
-            "número"
-          ],
-          "vehiculo": "número"
+          ]
         }
       ],
       "km": "número",
@@ -36,18 +36,18 @@
     "despues": {
       "rutas": [
         {
-          "carga": "número",
+          "vehiculo": "número",
+          "paradas": [
+            "número"
+          ],
           "km": "número",
+          "min": "número",
+          "carga": "número",
           "linea": [
             [
               "número"
             ]
-          ],
-          "min": "número",
-          "paradas": [
-            "número"
-          ],
-          "vehiculo": "número"
+          ]
         }
       ],
       "km": "número",
@@ -181,19 +181,228 @@
       "pedidos_fuera": "número",
       "salidas": [
         {
-          "a_tiempo_pct": "número",
-          "camiones": "número",
           "clave": "texto",
-          "costo_bs": "número",
-          "cumple": "booleano",
-          "factible": "booleano",
-          "horas": "número",
-          "km": "número",
           "nombre": "texto",
+          "factible": "booleano",
+          "cumple": "booleano",
+          "km": "número",
+          "horas": "número",
+          "camiones": "número",
+          "costo_bs": "número",
+          "a_tiempo_pct": "número",
           "nota": "texto"
         }
       ],
       "recomendada": "texto"
+    },
+    "metodos": {
+      "cota_manejo_min": "número",
+      "planes": [
+        {
+          "clave": "texto",
+          "nombre": "texto",
+          "mira_capacidad": "booleano",
+          "mira_ventanas": "booleano",
+          "km": "número",
+          "manejo_min": "número",
+          "camiones": "número",
+          "cajas_de_mas": "número",
+          "ventanas_incumplidas": "número",
+          "a_tiempo": "número",
+          "pedidos": "número",
+          "costo_bs": "número",
+          "sobre_cota_pct": "número"
+        }
+      ]
+    },
+    "robustez": {
+      "dias_simulados": "número",
+      "holguras_min": [
+        "número"
+      ],
+      "planes": [
+        {
+          "holgura_min": "número",
+          "km": "número",
+          "camiones": "número",
+          "costo_bs": "número",
+          "tardias_media": "número",
+          "p_alguna_tarde_pct": "número",
+          "tardias_p90": "número",
+          "histograma_tardias": [
+            "número"
+          ]
+        }
+      ],
+      "paradas": [
+        {
+          "cliente": "número",
+          "camion": "número",
+          "orden": "número",
+          "margen_min": "número",
+          "p_tarde_pct": [
+            "número"
+          ]
+        }
+      ]
+    },
+    "dia_en_el_tiempo": {
+      "horario": [
+        {
+          "camion": "número",
+          "vuelta": "número",
+          "sale_min": "número",
+          "vuelve_min": "número",
+          "carga": "número",
+          "paradas": [
+            {
+              "cliente": "número",
+              "cajas": "número",
+              "llega_min": "número",
+              "inicia_min": "número",
+              "termina_min": "número",
+              "ventana_min": [
+                "número"
+              ],
+              "margen_min": "número"
+            }
+          ],
+          "tramos": [
+            {
+              "tipo": "texto",
+              "inicio_min": "número",
+              "fin_min": "número"
+            }
+          ]
+        }
+      ],
+      "animacion": {
+        "inicio_min": "número",
+        "paso_min": "número",
+        "pasos": "número",
+        "camiones": [
+          {
+            "camion": "número",
+            "pos": [
+              [
+                "número"
+              ]
+            ],
+            "estado": [
+              "número"
+            ]
+          }
+        ]
+      }
+    },
+    "recomendado": {
+      "holgura_min": "número",
+      "rutas": [
+        {
+          "vehiculo": "número",
+          "paradas": [
+            "número"
+          ],
+          "km": "número",
+          "min": "número",
+          "carga": "número",
+          "linea": [
+            [
+              "número"
+            ]
+          ]
+        }
+      ],
+      "km": "número",
+      "horas": "número",
+      "vehiculos": "número",
+      "ruta_mas_larga_min": "número",
+      "costo_bs": "número",
+      "a_tiempo": "número",
+      "pedidos": "número",
+      "manejo_min": "número",
+      "sobre_cota_pct": "número",
+      "ahorro": {
+        "km": "número",
+        "km_pct": "número",
+        "horas": "número",
+        "horas_pct": "número",
+        "costo_bs": "número",
+        "costo_pct": "número"
+      },
+      "dias_simulados": "número",
+      "tardias_media": "número",
+      "p_alguna_tarde_pct": "número",
+      "tardias_p90": "número",
+      "histograma_tardias": [
+        "número"
+      ],
+      "sin_holgura": {
+        "km": "número",
+        "horas": "número",
+        "costo_bs": "número",
+        "tardias_media": "número",
+        "p_alguna_tarde_pct": "número",
+        "tardias_p90": "número"
+      },
+      "paradas": [
+        {
+          "cliente": "número",
+          "camion": "número",
+          "orden": "número",
+          "margen_min": "número",
+          "p_tarde_pct": "número"
+        }
+      ],
+      "dia_en_el_tiempo": {
+        "horario": [
+          {
+            "camion": "número",
+            "vuelta": "número",
+            "sale_min": "número",
+            "vuelve_min": "número",
+            "carga": "número",
+            "paradas": [
+              {
+                "cliente": "número",
+                "cajas": "número",
+                "llega_min": "número",
+                "inicia_min": "número",
+                "termina_min": "número",
+                "ventana_min": [
+                  "número"
+                ],
+                "margen_min": "número"
+              }
+            ],
+            "tramos": [
+              {
+                "tipo": "texto",
+                "inicio_min": "número",
+                "fin_min": "número"
+              }
+            ]
+          }
+        ],
+        "animacion": {
+          "inicio_min": "número",
+          "paso_min": "número",
+          "pasos": "número",
+          "camiones": [
+            {
+              "camion": "número",
+              "pos": [
+                [
+                  "número"
+                ]
+              ],
+              "estado": [
+                "número"
+              ]
+            }
+          ]
+        }
+      }
     }
   },
   "combustible.json": {
@@ -228,6 +437,69 @@
       "robos_detectados": "número",
       "ralenti_dias_hasta_alerta": "número",
       "dias_unidad": "número"
+    },
+    "cusum": {
+      "k": "número",
+      "h": "número",
+      "unidades": [
+        {
+          "unidad": "texto",
+          "s": [
+            "número"
+          ],
+          "alarma": [
+            "número"
+          ]
+        }
+      ],
+      "flota": {
+        "z": {
+          "faltantes_detectados": "número",
+          "faltantes": "número",
+          "ralenti_dias_marcados": "número",
+          "ralenti_dias": "número",
+          "ralenti_dias_hasta_alerta": "número",
+          "falsas_alarmas": "número",
+          "falsas_por_mil_dias": "número",
+          "precision": "número"
+        },
+        "z_cusum": {
+          "faltantes_detectados": "número",
+          "faltantes": "número",
+          "ralenti_dias_marcados": "número",
+          "ralenti_dias": "número",
+          "ralenti_dias_hasta_alerta": "número",
+          "falsas_alarmas": "número",
+          "falsas_por_mil_dias": "número",
+          "precision": "número"
+        }
+      }
+    },
+    "validacion": {
+      "replicas": "número",
+      "duracion_alza_dias": "número",
+      "picos": [
+        {
+          "magnitud_pct": "número",
+          "z_pct": "número",
+          "z_cusum_pct": "número",
+          "demora_z_dias": "número",
+          "demora_z_cusum_dias": "número"
+        }
+      ],
+      "alzas": [
+        {
+          "magnitud_pct": "número",
+          "z_pct": "número",
+          "z_cusum_pct": "número",
+          "demora_z_dias": "número",
+          "demora_z_cusum_dias": "número"
+        }
+      ],
+      "falsas_por_mil_dias": {
+        "z": "número",
+        "z_cusum": "número"
+      }
     }
   }
 }

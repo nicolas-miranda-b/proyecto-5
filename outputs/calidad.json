@@ -1,0 +1,2066 @@
+{
+  "escenario": {
+    "pedidos": 64,
+    "cajas": 430,
+    "camiones": 6,
+    "capacidad": 90
+  },
+  "cota": {
+    "manejo_min": 319.9,
+    "camiones_minimos": 5,
+    "cortes": 555,
+    "rondas": 18,
+    "completa": true,
+    "metodo": "relajación lineal con cortes de capacidad (GLOP)"
+  },
+  "metodos": [
+    {
+      "clave": "zonas",
+      "nombre": "Zonas fijas (el plan de hoy)",
+      "mira_capacidad": false,
+      "mira_ventanas": false,
+      "km": 226.5,
+      "manejo_min": 425.5,
+      "horas": 14.6,
+      "camiones": 6,
+      "cajas_de_mas": 19,
+      "ventanas_incumplidas": 2,
+      "a_tiempo": 59,
+      "pedidos": 64,
+      "costo_bs": 1464,
+      "sobre_cota_pct": null
+    },
+    {
+      "clave": "vecino",
+      "nombre": "Vecino más cercano con capacidad",
+      "mira_capacidad": true,
+      "mira_ventanas": false,
+      "km": 220.8,
+      "manejo_min": 414.9,
+      "horas": 14.4,
+      "camiones": 5,
+      "cajas_de_mas": 0,
+      "ventanas_incumplidas": 7,
+      "a_tiempo": 57,
+      "pedidos": 64,
+      "costo_bs": 1435,
+      "sobre_cota_pct": 29.7
+    },
+    {
+      "clave": "ahorros",
+      "nombre": "Ahorros (Clarke y Wright)",
+      "mira_capacidad": true,
+      "mira_ventanas": false,
+      "km": 193.8,
+      "manejo_min": 365.7,
+      "horas": 13.6,
+      "camiones": 5,
+      "cajas_de_mas": 0,
+      "ventanas_incumplidas": 9,
+      "a_tiempo": 55,
+      "pedidos": 64,
+      "costo_bs": 1301,
+      "sobre_cota_pct": 14.3
+    },
+    {
+      "clave": "ahorros_local",
+      "nombre": "Ahorros + búsqueda local",
+      "mira_capacidad": true,
+      "mira_ventanas": false,
+      "km": 193.2,
+      "manejo_min": 364.8,
+      "horas": 13.5,
+      "camiones": 5,
+      "cajas_de_mas": 0,
+      "ventanas_incumplidas": 9,
+      "a_tiempo": 55,
+      "pedidos": 64,
+      "costo_bs": 1298,
+      "sobre_cota_pct": 14.0
+    },
+    {
+      "clave": "insercion",
+      "nombre": "Inserción con ventanas (Solomon)",
+      "mira_capacidad": true,
+      "mira_ventanas": true,
+      "km": 203.7,
+      "manejo_min": 392.6,
+      "horas": 14.0,
+      "camiones": 5,
+      "cajas_de_mas": 0,
+      "ventanas_incumplidas": 0,
+      "a_tiempo": 64,
+      "pedidos": 64,
+      "costo_bs": 1356,
+      "sobre_cota_pct": 22.7
+    },
+    {
+      "clave": "cvrp",
+      "nombre": "OR-Tools sin ventanas (CVRP)",
+      "mira_capacidad": true,
+      "mira_ventanas": false,
+      "km": 169.8,
+      "manejo_min": 333.7,
+      "horas": 13.0,
+      "camiones": 5,
+      "cajas_de_mas": 0,
+      "ventanas_incumplidas": 10,
+      "a_tiempo": 54,
+      "pedidos": 64,
+      "costo_bs": 1189,
+      "sobre_cota_pct": 4.3
+    },
+    {
+      "clave": "cvrptw",
+      "nombre": "OR-Tools con ventanas (CVRPTW)",
+      "mira_capacidad": true,
+      "mira_ventanas": true,
+      "km": 176.2,
+      "manejo_min": 347.8,
+      "horas": 13.3,
+      "camiones": 5,
+      "cajas_de_mas": 0,
+      "ventanas_incumplidas": 0,
+      "a_tiempo": 64,
+      "pedidos": 64,
+      "costo_bs": 1222,
+      "sobre_cota_pct": 8.7
+    }
+  ],
+  "robustez": {
+    "dias_simulados": 2000,
+    "semilla": 20261130,
+    "supuestos": {
+      "factor_dia": [
+        0.9,
+        1.0,
+        1.2
+      ],
+      "factor_tramo": [
+        0.8,
+        1.0,
+        1.5
+      ],
+      "atencion_min": [
+        5.0,
+        6.0,
+        10.0
+      ],
+      "distribucion": "triangular (mínimo, moda, máximo)"
+    },
+    "planes": [
+      {
+        "holgura_min": 0,
+        "nombre": "después (CVRP con ventanas)",
+        "km": 176.2,
+        "horas": 13.3,
+        "camiones": 5,
+        "costo_bs": 1222,
+        "objetivo_min": 796.45,
+        "tardias_media": 1.8,
+        "p_alguna_tarde_pct": 87.0,
+        "tardias_p50": 2,
+        "tardias_p90": 3,
+        "p_vuelve_tarde_pct": 0.0,
+        "histograma_tardias": [
+          260,
+          596,
+          584,
+          412,
+          148
+        ]
+      },
+      {
+        "holgura_min": 15,
+        "nombre": "después (CVRP con ventanas, 15 min de holgura)",
+        "km": 177.0,
+        "horas": 13.3,
+        "camiones": 5,
+        "costo_bs": 1226,
+        "objetivo_min": 796.93,
+        "tardias_media": 0.42,
+        "p_alguna_tarde_pct": 31.9,
+        "tardias_p50": 0,
+        "tardias_p90": 1,
+        "p_vuelve_tarde_pct": 0.0,
+        "histograma_tardias": [
+          1363,
+          470,
+          134,
+          30,
+          3
+        ]
+      },
+      {
+        "holgura_min": 30,
+        "nombre": "después (CVRP con ventanas, 30 min de holgura)",
+        "km": 176.7,
+        "horas": 13.2,
+        "camiones": 5,
+        "costo_bs": 1222,
+        "objetivo_min": 792.77,
+        "tardias_media": 0.02,
+        "p_alguna_tarde_pct": 1.6,
+        "tardias_p50": 0,
+        "tardias_p90": 0,
+        "p_vuelve_tarde_pct": 0.0,
+        "histograma_tardias": [
+          1969,
+          31
+        ]
+      }
+    ],
+    "paradas": [
+      {
+        "cliente": 52,
+        "camion": 1,
+        "orden": 1,
+        "inicio_plan_min": 20.3,
+        "cierra_min": 180,
+        "margen_min": 159.7,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 27.3,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 62,
+        "camion": 1,
+        "orden": 2,
+        "inicio_plan_min": 33.8,
+        "cierra_min": 480,
+        "margen_min": 446.2,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 8,
+        "camion": 1,
+        "orden": 3,
+        "inicio_plan_min": 41.6,
+        "cierra_min": 180,
+        "margen_min": 138.4,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 7,
+        "camion": 1,
+        "orden": 4,
+        "inicio_plan_min": 49.8,
+        "cierra_min": 180,
+        "margen_min": 130.2,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 64,
+        "camion": 1,
+        "orden": 5,
+        "inicio_plan_min": 60.5,
+        "cierra_min": 180,
+        "margen_min": 119.5,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 23,
+        "camion": 1,
+        "orden": 6,
+        "inicio_plan_min": 75.9,
+        "cierra_min": 480,
+        "margen_min": 404.1,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 53,
+        "camion": 1,
+        "orden": 7,
+        "inicio_plan_min": 91.5,
+        "cierra_min": 180,
+        "margen_min": 88.5,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 21,
+        "camion": 1,
+        "orden": 8,
+        "inicio_plan_min": 108.8,
+        "cierra_min": 180,
+        "margen_min": 71.2,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 46,
+        "camion": 1,
+        "orden": 9,
+        "inicio_plan_min": 120.0,
+        "cierra_min": 300,
+        "margen_min": 180.0,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 33,
+        "camion": 1,
+        "orden": 10,
+        "inicio_plan_min": 134.3,
+        "cierra_min": 480,
+        "margen_min": 345.7,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 61,
+        "camion": 1,
+        "orden": 11,
+        "inicio_plan_min": 149.4,
+        "cierra_min": 300,
+        "margen_min": 150.6,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 37,
+        "camion": 1,
+        "orden": 12,
+        "inicio_plan_min": 163.6,
+        "cierra_min": 300,
+        "margen_min": 136.4,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 35,
+        "camion": 1,
+        "orden": 13,
+        "inicio_plan_min": 173.1,
+        "cierra_min": 480,
+        "margen_min": 306.9,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 58,
+        "camion": 1,
+        "orden": 14,
+        "inicio_plan_min": 181.9,
+        "cierra_min": 300,
+        "margen_min": 118.1,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 10.1,
+          "30": 1.6
+        }
+      },
+      {
+        "cliente": 10,
+        "camion": 1,
+        "orden": 15,
+        "inicio_plan_min": 193.4,
+        "cierra_min": 300,
+        "margen_min": 106.6,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.5,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 41,
+        "camion": 1,
+        "orden": 16,
+        "inicio_plan_min": 209.4,
+        "cierra_min": 480,
+        "margen_min": 270.6,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 44,
+        "camion": 2,
+        "orden": 1,
+        "inicio_plan_min": 68.9,
+        "cierra_min": 180,
+        "margen_min": 111.1,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 13,
+        "camion": 2,
+        "orden": 2,
+        "inicio_plan_min": 80.0,
+        "cierra_min": 480,
+        "margen_min": 400.0,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 51,
+        "camion": 2,
+        "orden": 3,
+        "inicio_plan_min": 91.5,
+        "cierra_min": 180,
+        "margen_min": 88.5,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 12,
+        "camion": 2,
+        "orden": 4,
+        "inicio_plan_min": 98.5,
+        "cierra_min": 180,
+        "margen_min": 81.5,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 48,
+        "camion": 2,
+        "orden": 5,
+        "inicio_plan_min": 109.5,
+        "cierra_min": 480,
+        "margen_min": 370.5,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 2,
+        "camion": 2,
+        "orden": 6,
+        "inicio_plan_min": 120.0,
+        "cierra_min": 300,
+        "margen_min": 180.0,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 60,
+        "camion": 2,
+        "orden": 7,
+        "inicio_plan_min": 137.1,
+        "cierra_min": 480,
+        "margen_min": 342.9,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 47,
+        "camion": 2,
+        "orden": 8,
+        "inicio_plan_min": 154.9,
+        "cierra_min": 480,
+        "margen_min": 325.1,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 59,
+        "camion": 2,
+        "orden": 9,
+        "inicio_plan_min": 163.5,
+        "cierra_min": 300,
+        "margen_min": 136.5,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 39,
+        "camion": 2,
+        "orden": 10,
+        "inicio_plan_min": 170.6,
+        "cierra_min": 180,
+        "margen_min": 9.4,
+        "atraso_p90_min": 4.0,
+        "p_tarde_pct": {
+          "0": 29.2,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 27,
+        "camion": 2,
+        "orden": 11,
+        "inicio_plan_min": 182.7,
+        "cierra_min": 300,
+        "margen_min": 117.3,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 55,
+        "camion": 3,
+        "orden": 1,
+        "inicio_plan_min": 90.3,
+        "cierra_min": 480,
+        "margen_min": 389.7,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 30,
+        "camion": 3,
+        "orden": 2,
+        "inicio_plan_min": 99.0,
+        "cierra_min": 480,
+        "margen_min": 381.0,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 11,
+        "camion": 3,
+        "orden": 3,
+        "inicio_plan_min": 111.2,
+        "cierra_min": 480,
+        "margen_min": 368.8,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 40,
+        "camion": 3,
+        "orden": 4,
+        "inicio_plan_min": 120.0,
+        "cierra_min": 300,
+        "margen_min": 180.0,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 63,
+        "camion": 3,
+        "orden": 5,
+        "inicio_plan_min": 130.2,
+        "cierra_min": 180,
+        "margen_min": 49.8,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 26,
+        "camion": 3,
+        "orden": 6,
+        "inicio_plan_min": 141.7,
+        "cierra_min": 300,
+        "margen_min": 158.3,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 16,
+        "camion": 3,
+        "orden": 7,
+        "inicio_plan_min": 149.6,
+        "cierra_min": 480,
+        "margen_min": 330.4,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 36,
+        "camion": 3,
+        "orden": 8,
+        "inicio_plan_min": 157.1,
+        "cierra_min": 300,
+        "margen_min": 142.9,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 9,
+        "camion": 3,
+        "orden": 9,
+        "inicio_plan_min": 167.5,
+        "cierra_min": 480,
+        "margen_min": 312.5,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 17,
+        "camion": 3,
+        "orden": 10,
+        "inicio_plan_min": 175.3,
+        "cierra_min": 180,
+        "margen_min": 4.7,
+        "atraso_p90_min": 5.7,
+        "p_tarde_pct": {
+          "0": 48.6,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 31,
+        "camion": 3,
+        "orden": 11,
+        "inicio_plan_min": 186.4,
+        "cierra_min": 300,
+        "margen_min": 113.6,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 34,
+        "camion": 3,
+        "orden": 12,
+        "inicio_plan_min": 197.0,
+        "cierra_min": 300,
+        "margen_min": 103.0,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 3,
+        "camion": 4,
+        "orden": 1,
+        "inicio_plan_min": 87.0,
+        "cierra_min": 180,
+        "margen_min": 93.0,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 5,
+        "camion": 4,
+        "orden": 2,
+        "inicio_plan_min": 100.4,
+        "cierra_min": 180,
+        "margen_min": 79.6,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 4.1,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 56,
+        "camion": 4,
+        "orden": 3,
+        "inicio_plan_min": 109.8,
+        "cierra_min": 180,
+        "margen_min": 70.2,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 24,
+        "camion": 4,
+        "orden": 4,
+        "inicio_plan_min": 120.0,
+        "cierra_min": 300,
+        "margen_min": 180.0,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 20,
+        "camion": 4,
+        "orden": 5,
+        "inicio_plan_min": 130.4,
+        "cierra_min": 480,
+        "margen_min": 349.6,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 57,
+        "camion": 4,
+        "orden": 6,
+        "inicio_plan_min": 138.1,
+        "cierra_min": 180,
+        "margen_min": 41.9,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 54,
+        "camion": 4,
+        "orden": 7,
+        "inicio_plan_min": 147.7,
+        "cierra_min": 480,
+        "margen_min": 332.3,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 22,
+        "camion": 4,
+        "orden": 8,
+        "inicio_plan_min": 157.9,
+        "cierra_min": 180,
+        "margen_min": 22.1,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 42,
+        "camion": 4,
+        "orden": 9,
+        "inicio_plan_min": 165.2,
+        "cierra_min": 300,
+        "margen_min": 134.8,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 49,
+        "camion": 4,
+        "orden": 10,
+        "inicio_plan_min": 174.7,
+        "cierra_min": 180,
+        "margen_min": 5.3,
+        "atraso_p90_min": 4.2,
+        "p_tarde_pct": {
+          "0": 38.8,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 19,
+        "camion": 4,
+        "orden": 11,
+        "inicio_plan_min": 189.5,
+        "cierra_min": 300,
+        "margen_min": 110.5,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 6,
+        "camion": 4,
+        "orden": 12,
+        "inicio_plan_min": 211.6,
+        "cierra_min": 480,
+        "margen_min": 268.4,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 25,
+        "camion": 4,
+        "orden": 13,
+        "inicio_plan_min": 230.6,
+        "cierra_min": 480,
+        "margen_min": 249.4,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 4,
+        "camion": 4,
+        "orden": 14,
+        "inicio_plan_min": 253.7,
+        "cierra_min": 300,
+        "margen_min": 46.3,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 1,
+        "camion": 5,
+        "orden": 1,
+        "inicio_plan_min": 99.9,
+        "cierra_min": 180,
+        "margen_min": 80.1,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 14,
+        "camion": 5,
+        "orden": 2,
+        "inicio_plan_min": 111.5,
+        "cierra_min": 180,
+        "margen_min": 68.5,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 43,
+        "camion": 5,
+        "orden": 3,
+        "inicio_plan_min": 120.0,
+        "cierra_min": 300,
+        "margen_min": 180.0,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 18,
+        "camion": 5,
+        "orden": 4,
+        "inicio_plan_min": 128.9,
+        "cierra_min": 300,
+        "margen_min": 171.1,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 50,
+        "camion": 5,
+        "orden": 5,
+        "inicio_plan_min": 138.0,
+        "cierra_min": 480,
+        "margen_min": 342.0,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 38,
+        "camion": 5,
+        "orden": 6,
+        "inicio_plan_min": 146.3,
+        "cierra_min": 480,
+        "margen_min": 333.7,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 28,
+        "camion": 5,
+        "orden": 7,
+        "inicio_plan_min": 154.7,
+        "cierra_min": 480,
+        "margen_min": 325.3,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 45,
+        "camion": 5,
+        "orden": 8,
+        "inicio_plan_min": 162.2,
+        "cierra_min": 480,
+        "margen_min": 317.8,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 29,
+        "camion": 5,
+        "orden": 9,
+        "inicio_plan_min": 169.2,
+        "cierra_min": 300,
+        "margen_min": 130.8,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 32,
+        "camion": 5,
+        "orden": 10,
+        "inicio_plan_min": 178.5,
+        "cierra_min": 180,
+        "margen_min": 1.5,
+        "atraso_p90_min": 6.0,
+        "p_tarde_pct": {
+          "0": 62.9,
+          "15": 0.0,
+          "30": 0.0
+        }
+      },
+      {
+        "cliente": 15,
+        "camion": 5,
+        "orden": 11,
+        "inicio_plan_min": 191.4,
+        "cierra_min": 300,
+        "margen_min": 108.6,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": {
+          "0": 0.0,
+          "15": 0.0,
+          "30": 0.0
+        }
+      }
+    ]
+  },
+  "recomendado": {
+    "holgura_min": 30,
+    "nombre": "OR-Tools con ventanas y 30 min de holgura",
+    "manejo_min": 344.1,
+    "sobre_cota_pct": 7.6,
+    "costo_bs": 1222,
+    "a_tiempo": 64,
+    "pedidos": 64,
+    "ahorro": {
+      "km": 49.8,
+      "km_pct": 22.0,
+      "horas": 1.4,
+      "horas_pct": 9.6,
+      "camiones": 1,
+      "ruta_mas_larga_min": -17,
+      "costo_bs": 242,
+      "costo_pct": 16.5,
+      "costo_bs_anio": 72600
+    },
+    "simulacion": {
+      "dias_simulados": 2000,
+      "tardias_media": 0.02,
+      "p_alguna_tarde_pct": 1.6,
+      "tardias_p50": 0,
+      "tardias_p90": 0,
+      "p_vuelve_tarde_pct": 0.0,
+      "histograma_tardias": [
+        1969,
+        31
+      ]
+    },
+    "paradas": [
+      {
+        "cliente": 13,
+        "camion": 1,
+        "orden": 1,
+        "inicio_plan_min": 35.4,
+        "cierra_min": 480,
+        "margen_min": 444.6,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 20,
+        "camion": 1,
+        "orden": 2,
+        "inicio_plan_min": 44.8,
+        "cierra_min": 480,
+        "margen_min": 435.2,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 57,
+        "camion": 1,
+        "orden": 3,
+        "inicio_plan_min": 52.6,
+        "cierra_min": 180,
+        "margen_min": 127.4,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 12,
+        "camion": 1,
+        "orden": 4,
+        "inicio_plan_min": 62.1,
+        "cierra_min": 180,
+        "margen_min": 117.9,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 51,
+        "camion": 1,
+        "orden": 5,
+        "inicio_plan_min": 69.2,
+        "cierra_min": 180,
+        "margen_min": 110.8,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 9,
+        "camion": 1,
+        "orden": 6,
+        "inicio_plan_min": 78.3,
+        "cierra_min": 480,
+        "margen_min": 401.7,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 17,
+        "camion": 1,
+        "orden": 7,
+        "inicio_plan_min": 86.2,
+        "cierra_min": 180,
+        "margen_min": 93.8,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 7,
+        "camion": 1,
+        "orden": 8,
+        "inicio_plan_min": 95.8,
+        "cierra_min": 180,
+        "margen_min": 84.2,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 8,
+        "camion": 1,
+        "orden": 9,
+        "inicio_plan_min": 103.9,
+        "cierra_min": 180,
+        "margen_min": 76.1,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 62,
+        "camion": 1,
+        "orden": 10,
+        "inicio_plan_min": 111.8,
+        "cierra_min": 480,
+        "margen_min": 368.2,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 31,
+        "camion": 1,
+        "orden": 11,
+        "inicio_plan_min": 120.0,
+        "cierra_min": 300,
+        "margen_min": 180.0,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 50,
+        "camion": 1,
+        "orden": 12,
+        "inicio_plan_min": 130.5,
+        "cierra_min": 480,
+        "margen_min": 349.5,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 18,
+        "camion": 1,
+        "orden": 13,
+        "inicio_plan_min": 139.6,
+        "cierra_min": 300,
+        "margen_min": 160.4,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 52,
+        "camion": 1,
+        "orden": 14,
+        "inicio_plan_min": 149.9,
+        "cierra_min": 180,
+        "margen_min": 30.1,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 37,
+        "camion": 1,
+        "orden": 15,
+        "inicio_plan_min": 158.6,
+        "cierra_min": 300,
+        "margen_min": 141.4,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 1,
+        "camion": 2,
+        "orden": 1,
+        "inicio_plan_min": 4.7,
+        "cierra_min": 180,
+        "margen_min": 175.3,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 55,
+        "camion": 2,
+        "orden": 2,
+        "inicio_plan_min": 19.6,
+        "cierra_min": 480,
+        "margen_min": 460.4,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 30,
+        "camion": 2,
+        "orden": 3,
+        "inicio_plan_min": 28.2,
+        "cierra_min": 480,
+        "margen_min": 451.8,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 64,
+        "camion": 2,
+        "orden": 4,
+        "inicio_plan_min": 41.2,
+        "cierra_min": 180,
+        "margen_min": 138.8,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 11,
+        "camion": 2,
+        "orden": 5,
+        "inicio_plan_min": 51.3,
+        "cierra_min": 480,
+        "margen_min": 428.7,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 63,
+        "camion": 2,
+        "orden": 6,
+        "inicio_plan_min": 63.3,
+        "cierra_min": 180,
+        "margen_min": 116.7,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 23,
+        "camion": 2,
+        "orden": 7,
+        "inicio_plan_min": 80.1,
+        "cierra_min": 480,
+        "margen_min": 399.9,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 53,
+        "camion": 2,
+        "orden": 8,
+        "inicio_plan_min": 95.6,
+        "cierra_min": 180,
+        "margen_min": 84.4,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 21,
+        "camion": 2,
+        "orden": 9,
+        "inicio_plan_min": 112.9,
+        "cierra_min": 180,
+        "margen_min": 67.1,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 46,
+        "camion": 2,
+        "orden": 10,
+        "inicio_plan_min": 124.1,
+        "cierra_min": 300,
+        "margen_min": 175.9,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 33,
+        "camion": 2,
+        "orden": 11,
+        "inicio_plan_min": 138.4,
+        "cierra_min": 480,
+        "margen_min": 341.6,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 61,
+        "camion": 2,
+        "orden": 12,
+        "inicio_plan_min": 153.5,
+        "cierra_min": 300,
+        "margen_min": 146.5,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 3,
+        "camion": 3,
+        "orden": 1,
+        "inicio_plan_min": 108.6,
+        "cierra_min": 180,
+        "margen_min": 71.4,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 15,
+        "camion": 3,
+        "orden": 2,
+        "inicio_plan_min": 120.0,
+        "cierra_min": 300,
+        "margen_min": 180.0,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 32,
+        "camion": 3,
+        "orden": 3,
+        "inicio_plan_min": 132.9,
+        "cierra_min": 180,
+        "margen_min": 47.1,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 14,
+        "camion": 3,
+        "orden": 4,
+        "inicio_plan_min": 141.7,
+        "cierra_min": 180,
+        "margen_min": 38.3,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 43,
+        "camion": 3,
+        "orden": 5,
+        "inicio_plan_min": 150.1,
+        "cierra_min": 300,
+        "margen_min": 149.9,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 38,
+        "camion": 3,
+        "orden": 6,
+        "inicio_plan_min": 159.8,
+        "cierra_min": 480,
+        "margen_min": 320.2,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 28,
+        "camion": 3,
+        "orden": 7,
+        "inicio_plan_min": 168.2,
+        "cierra_min": 480,
+        "margen_min": 311.8,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 45,
+        "camion": 3,
+        "orden": 8,
+        "inicio_plan_min": 175.7,
+        "cierra_min": 480,
+        "margen_min": 304.3,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 34,
+        "camion": 3,
+        "orden": 9,
+        "inicio_plan_min": 184.8,
+        "cierra_min": 300,
+        "margen_min": 115.2,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 29,
+        "camion": 3,
+        "orden": 10,
+        "inicio_plan_min": 193.8,
+        "cierra_min": 300,
+        "margen_min": 106.2,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 49,
+        "camion": 4,
+        "orden": 1,
+        "inicio_plan_min": 110.6,
+        "cierra_min": 180,
+        "margen_min": 69.4,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 27,
+        "camion": 4,
+        "orden": 2,
+        "inicio_plan_min": 120.0,
+        "cierra_min": 300,
+        "margen_min": 180.0,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 39,
+        "camion": 4,
+        "orden": 3,
+        "inicio_plan_min": 132.1,
+        "cierra_min": 180,
+        "margen_min": 47.9,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 59,
+        "camion": 4,
+        "orden": 4,
+        "inicio_plan_min": 139.2,
+        "cierra_min": 300,
+        "margen_min": 160.8,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 47,
+        "camion": 4,
+        "orden": 5,
+        "inicio_plan_min": 147.8,
+        "cierra_min": 480,
+        "margen_min": 332.2,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 60,
+        "camion": 4,
+        "orden": 6,
+        "inicio_plan_min": 165.6,
+        "cierra_min": 480,
+        "margen_min": 314.4,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 40,
+        "camion": 4,
+        "orden": 7,
+        "inicio_plan_min": 182.6,
+        "cierra_min": 300,
+        "margen_min": 117.4,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 26,
+        "camion": 4,
+        "orden": 8,
+        "inicio_plan_min": 191.4,
+        "cierra_min": 300,
+        "margen_min": 108.6,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 16,
+        "camion": 4,
+        "orden": 9,
+        "inicio_plan_min": 199.3,
+        "cierra_min": 480,
+        "margen_min": 280.7,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 36,
+        "camion": 4,
+        "orden": 10,
+        "inicio_plan_min": 206.9,
+        "cierra_min": 300,
+        "margen_min": 93.1,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 2,
+        "camion": 4,
+        "orden": 11,
+        "inicio_plan_min": 216.4,
+        "cierra_min": 300,
+        "margen_min": 83.6,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 48,
+        "camion": 4,
+        "orden": 12,
+        "inicio_plan_min": 226.8,
+        "cierra_min": 480,
+        "margen_min": 253.2,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 54,
+        "camion": 4,
+        "orden": 13,
+        "inicio_plan_min": 239.5,
+        "cierra_min": 480,
+        "margen_min": 240.5,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 42,
+        "camion": 4,
+        "orden": 14,
+        "inicio_plan_min": 249.5,
+        "cierra_min": 300,
+        "margen_min": 50.5,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 5,
+        "camion": 5,
+        "orden": 1,
+        "inicio_plan_min": 91.9,
+        "cierra_min": 180,
+        "margen_min": 88.1,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 56,
+        "camion": 5,
+        "orden": 2,
+        "inicio_plan_min": 101.3,
+        "cierra_min": 180,
+        "margen_min": 78.7,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 44,
+        "camion": 5,
+        "orden": 3,
+        "inicio_plan_min": 109.2,
+        "cierra_min": 180,
+        "margen_min": 70.8,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 24,
+        "camion": 5,
+        "orden": 4,
+        "inicio_plan_min": 120.0,
+        "cierra_min": 300,
+        "margen_min": 180.0,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 22,
+        "camion": 5,
+        "orden": 5,
+        "inicio_plan_min": 129.1,
+        "cierra_min": 180,
+        "margen_min": 50.9,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 19,
+        "camion": 5,
+        "orden": 6,
+        "inicio_plan_min": 145.8,
+        "cierra_min": 300,
+        "margen_min": 154.2,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 6,
+        "camion": 5,
+        "orden": 7,
+        "inicio_plan_min": 167.9,
+        "cierra_min": 480,
+        "margen_min": 312.1,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 25,
+        "camion": 5,
+        "orden": 8,
+        "inicio_plan_min": 186.9,
+        "cierra_min": 480,
+        "margen_min": 293.1,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 4,
+        "camion": 5,
+        "orden": 9,
+        "inicio_plan_min": 210.0,
+        "cierra_min": 300,
+        "margen_min": 90.0,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 41,
+        "camion": 5,
+        "orden": 10,
+        "inicio_plan_min": 238.2,
+        "cierra_min": 480,
+        "margen_min": 241.8,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 10,
+        "camion": 5,
+        "orden": 11,
+        "inicio_plan_min": 254.2,
+        "cierra_min": 300,
+        "margen_min": 45.8,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      },
+      {
+        "cliente": 58,
+        "camion": 5,
+        "orden": 12,
+        "inicio_plan_min": 265.7,
+        "cierra_min": 300,
+        "margen_min": 34.3,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 1.6
+      },
+      {
+        "cliente": 35,
+        "camion": 5,
+        "orden": 13,
+        "inicio_plan_min": 274.5,
+        "cierra_min": 480,
+        "margen_min": 205.5,
+        "atraso_p90_min": 0.0,
+        "p_tarde_pct": 0.0
+      }
+    ],
+    "plan": {
+      "nombre": "después (CVRP con ventanas, 30 min de holgura)",
+      "km": 176.7,
+      "horas": 13.2,
+      "manejo_horas": 5.74,
+      "espera_horas": 0.0,
+      "camiones": 5,
+      "ruta_mas_larga_min": 200.8,
+      "sobrecargadas": 0,
+      "cajas_de_mas": 0,
+      "ventanas_incumplidas": 0,
+      "solver": {
+        "modelo": "CVRPTW",
+        "primera_solucion": "PATH_CHEAPEST_ARC",
+        "metaheuristica": "GUIDED_LOCAL_SEARCH",
+        "limite_soluciones": 5000,
+        "costo_fijo_camion_min": 0.0,
+        "estado": "éxito",
+        "corte": "soluciones",
+        "objetivo_min": 792.77
+      },
+      "rutas": [
+        {
+          "camion": 1,
+          "paradas": [
+            13,
+            20,
+            57,
+            12,
+            51,
+            9,
+            17,
+            7,
+            8,
+            62,
+            31,
+            50,
+            18,
+            52,
+            37
+          ],
+          "salida_min": 24.9,
+          "km": 22.2,
+          "min": 148.2,
+          "manejo_min": 43.2,
+          "espera_min": 0.0,
+          "carga": 89,
+          "sobrecarga": 0,
+          "tardias": [],
+          "llegadas_min": [
+            35.4,
+            44.8,
+            52.6,
+            62.1,
+            69.2,
+            78.3,
+            86.2,
+            95.8,
+            103.9,
+            111.8,
+            120.0,
+            130.5,
+            139.6,
+            149.9,
+            158.6
+          ]
+        },
+        {
+          "camion": 2,
+          "paradas": [
+            1,
+            55,
+            30,
+            64,
+            11,
+            63,
+            23,
+            53,
+            21,
+            46,
+            33,
+            61
+          ],
+          "salida_min": 0.0,
+          "km": 49.7,
+          "min": 174.3,
+          "manejo_min": 90.3,
+          "espera_min": 0.0,
+          "carga": 84,
+          "sobrecarga": 0,
+          "tardias": [],
+          "llegadas_min": [
+            4.7,
+            19.6,
+            28.2,
+            41.2,
+            51.3,
+            63.3,
+            80.1,
+            95.6,
+            112.9,
+            124.1,
+            138.4,
+            153.5
+          ]
+        },
+        {
+          "camion": 3,
+          "paradas": [
+            3,
+            15,
+            32,
+            14,
+            43,
+            38,
+            28,
+            45,
+            34,
+            29
+          ],
+          "salida_min": 104.0,
+          "km": 17.4,
+          "min": 105.3,
+          "manejo_min": 35.3,
+          "espera_min": 0.0,
+          "carga": 89,
+          "sobrecarga": 0,
+          "tardias": [],
+          "llegadas_min": [
+            108.6,
+            120.0,
+            132.9,
+            141.7,
+            150.1,
+            159.8,
+            168.2,
+            175.7,
+            184.8,
+            193.8
+          ]
+        },
+        {
+          "camion": 4,
+          "paradas": [
+            49,
+            27,
+            39,
+            59,
+            47,
+            60,
+            40,
+            26,
+            16,
+            36,
+            2,
+            48,
+            54,
+            42
+          ],
+          "salida_min": 103.0,
+          "km": 37.1,
+          "min": 163.4,
+          "manejo_min": 65.4,
+          "espera_min": 0.0,
+          "carga": 89,
+          "sobrecarga": 0,
+          "tardias": [],
+          "llegadas_min": [
+            110.6,
+            120.0,
+            132.1,
+            139.2,
+            147.8,
+            165.6,
+            182.6,
+            191.4,
+            199.3,
+            206.9,
+            216.4,
+            226.8,
+            239.5,
+            249.5
+          ]
+        },
+        {
+          "camion": 5,
+          "paradas": [
+            5,
+            56,
+            44,
+            24,
+            22,
+            19,
+            6,
+            25,
+            4,
+            41,
+            10,
+            58,
+            35
+          ],
+          "salida_min": 87.3,
+          "km": 50.3,
+          "min": 200.8,
+          "manejo_min": 109.8,
+          "espera_min": 0.0,
+          "carga": 79,
+          "sobrecarga": 0,
+          "tardias": [],
+          "llegadas_min": [
+            91.9,
+            101.3,
+            109.2,
+            120.0,
+            129.1,
+            145.8,
+            167.9,
+            186.9,
+            210.0,
+            238.2,
+            254.2,
+            265.7,
+            274.5
+          ]
+        }
+      ]
+    }
+  },
+  "linea_base_con_recarga": {
+    "regla": "el chofer vuelve al depósito a cargar cuando el próximo pedido ya no le entra",
+    "con_recarga": {
+      "km": 235.7,
+      "horas": 14.9,
+      "camiones": 6,
+      "vueltas": 7,
+      "costo_bs": 1533,
+      "entregados": 64,
+      "a_tiempo": 62,
+      "pedidos": 64,
+      "cajas_de_mas": 0
+    },
+    "sin_recarga": {
+      "km": 226.5,
+      "horas": 14.6,
+      "camiones": 6,
+      "vueltas": 6,
+      "costo_bs": 1464,
+      "entregados": 61,
+      "a_tiempo": 59,
+      "pedidos": 64,
+      "cajas_de_mas": 19
+    },
+    "ahorro": [
+      {
+        "holgura_min": 0,
+        "con_recarga": {
+          "costo_bs": 311,
+          "costo_pct": 20.3,
+          "costo_bs_anio": 93300
+        },
+        "sin_recarga": {
+          "costo_bs": 242,
+          "costo_pct": 16.5,
+          "costo_bs_anio": 72600
+        }
+      },
+      {
+        "holgura_min": 30,
+        "con_recarga": {
+          "costo_bs": 311,
+          "costo_pct": 20.3,
+          "costo_bs_anio": 93300
+        },
+        "sin_recarga": {
+          "costo_bs": 242,
+          "costo_pct": 16.5,
+          "costo_bs_anio": 72600
+        }
+      }
+    ]
+  }
+}

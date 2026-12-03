@@ -127,3 +127,12 @@ def test_ahorro_cuadra_con_las_cifras_publicadas(escenario: Escenario, matrices:
     resultado = ahorro(antes, despues)
     assert resultado["km"] == round(round(antes.km, 1) - round(despues.km, 1), 1)
     assert np.isclose(resultado["km_pct"], round(100 * (1 - round(despues.km, 1) / round(antes.km, 1)), 1))
+
+
+def test_el_corte_se_cuenta_por_soluciones_no_por_reloj(escenario: Escenario, matrices: Matrices) -> None:
+    # Por soluciones: lo dice aunque el límite de tiempo sea muy chico para una máquina lenta.
+    plan = plan_despues(escenario, matrices, limite_soluciones=50, limite_segundos=600)
+    assert plan.solver["corte"] == "soluciones"
+    # Por tiempo: la búsqueda guiada no termina sola, así que con un millón de soluciones corta el reloj.
+    plan = plan_despues(escenario, matrices, limite_soluciones=1_000_000, limite_segundos=1)
+    assert plan.solver["corte"] == "tiempo"

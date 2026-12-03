@@ -230,3 +230,170 @@ def curva_sensibilidad(
 
 #: Umbrales de la curva de sensibilidad.
 UMBRALES_CURVA: tuple[float, ...] = tuple(round(2.0 + 0.25 * i, 2) for i in range(17))
+
+
+# --------------------------------------------------------------------------- #
+# Gráfico de control CUSUM: alzas sostenidas y chicas
+# --------------------------------------------------------------------------- #
+
+#: Referencia ``k`` y umbral ``h`` del CUSUM, en unidades del z robusto. Son los valores de manual
+#: (Montgomery, *Introduction to Statistical Quality Control*): ``k = 0,5`` apunta a corrimientos de
+#: una desviación estándar y ``h = 5`` da, con datos normales, una falsa alarma cada ~465 días.
+#: Se fijaron antes de mirar los resultados.
+CUSUM_K = 0.5
+CUSUM_H = 5.0
+
+
+@dataclass(frozen=True)
+class Cusum:
+    """CUSUM de una cola sobre el z robusto de cada día. Antes del calentamiento, ``s`` es NaN."""
+
+    s: NDArray[np.float64]
+    alarma: NDArray[np.bool_]
+
+
+def cusum(z: NDArray[np.float64], k: float = CUSUM_K, h: float = CUSUM_H, tope: float = UMBRAL) -> Cusum:
+    """``S_t = max(0, S_(t-1) + min(z_t, tope) − k)``; alarma si ``S_t > h``, y entonces vuelve a 0.
+
+    El z se acota en ``tope`` (el umbral del detector): un pico de un día ya lo marca el z robusto,
+    y sin el tope empujaría al CUSUM a una alarma que no agrega nada. Gastar menos resta (hasta 0):
+    una cola, como el detector.
+    """
+    s = np.full(len(z), np.nan)
+    alarma = np.zeros(len(z), dtype=np.bool_)
+    acumulado = 0.0
+    for dia, valor in enumerate(z):
+        if np.isnan(valor):
+            continue
+        acumulado = max(0.0, acumulado + min(float(valor), tope) - k)
+        s[dia] = acumulado
+        if acumulado > h:
+            alarma[dia] = True
+            acumulado = 0.0
+    return Cusum(s=s, alarma=alarma)
+
+
+def con_cusum(deteccion: Deteccion, k: float = CUSUM_K, h: float = CUSUM_H) -> Deteccion:
+    """El detector combinado: alerta si el z robusto pasa el umbral **o** si el CUSUM da alarma."""
+    alarma = cusum(deteccion.z, k, h).alarma
+    return Deteccion(
+        alerta=deteccion.alerta | alarma, z=deteccion.z, mediana=deteccion.mediana, mad=deteccion.mad
+    )
+
+
+#: Tamaños de las anomalías sembradas en la validación: picos de un día y alzas de dos semanas.
+MAGNITUDES_PICO: tuple[float, ...] = (0.05, 0.10, 0.15, 0.20, 0.30, 0.45)
+MAGNITUDES_ALZA: tuple[float, ...] = (0.03, 0.05, 0.08, 0.12, 0.17, 0.25)
+DURACION_ALZA = 14
+REPLICAS_VALIDACION = 200
+
+
+@dataclass(frozen=True)
+class Acierto:
+    """Cómo le fue a un detector con una anomalía de un tamaño, en ``replicas`` series."""
+
+    detectadas: int  # series en que hubo al menos una alerta durante la anomalía
+    replicas: int
+    dias_marcados: int  # días de anomalía con alerta, sumando todas las series
+    dias: int
+    demora_total: int  # suma, en las detectadas, de los días hasta la primera alerta (1 = el mismo)
+
+    @property
+    def p_detecta(self) -> float:
+        return self.detectadas / self.replicas if self.replicas else 0.0
+
+    @property
+    def demora_media(self) -> float | None:
+        return self.demora_total / self.detectadas if self.detectadas else None
+
+    @property
+    def marcados(self) -> float:
+        return self.dias_marcados / self.dias if self.dias else 0.0
+
+
+@dataclass(frozen=True)
+class Validacion:
+    """El z robusto solo y el combinado con el CUSUM, sobre anomalías sembradas de cada tamaño."""
+
+    replicas: int
+    picos: dict[float, tuple[Acierto, Acierto]]  # magnitud → (z, z + CUSUM)
+    alzas: dict[float, tuple[Acierto, Acierto]]
+    falsas: tuple[int, int]  # alertas en series limpias: (z, z + CUSUM)
+    dias_limpios: int
+
+    def falsas_por_mil(self, indice: int) -> float:
+        return 1000 * self.falsas[indice] / self.dias_limpios if self.dias_limpios else 0.0
+
+
+def _serie_limpia(rng: np.random.Generator, dias: int) -> NDArray[np.float64]:
+    """Un camión como los de :func:`simular_flota`, sin anomalías."""
+    base = float(rng.uniform(30, 38))
+    serie: NDArray[np.float64] = base * rng.normal(1.0, 0.045, dias)
+    return serie
+
+
+def _acierto(alertas: Sequence[NDArray[np.bool_]], inicios: Sequence[int], duracion: int) -> Acierto:
+    detectadas = marcados = demora = 0
+    for alerta, desde in zip(alertas, inicios, strict=True):
+        tramo = alerta[desde : desde + duracion]
+        marcados += int(tramo.sum())
+        if tramo.any():
+            detectadas += 1
+            demora += int(np.argmax(tramo)) + 1
+    return Acierto(detectadas, len(alertas), marcados, duracion * len(alertas), demora)
+
+
+def validar(
+    semilla: int,
+    replicas: int = REPLICAS_VALIDACION,
+    dias: int = 90,
+    calentamiento: int = CALENTAMIENTO,
+    umbral: float = UMBRAL,
+) -> Validacion:
+    """Siembra anomalías de tamaño conocido en series simuladas y cuenta qué detecta cada detector.
+
+    Para cada tamaño, ``replicas`` series de un camión: un **pico** de un día (un faltante) en un día
+    al azar desde el 21, o un **alza** de :data:`DURACION_ALZA` días (ralentí, un inyector que gotea)
+    que empieza al azar entre el día 31 y el último posible. Las falsas alarmas se cuentan en otras
+    ``replicas`` series limpias. Mismo umbral, mismo calentamiento y mismas series para los dos
+    detectores: la diferencia es solo el CUSUM.
+    """
+    rng = np.random.default_rng(semilla)
+
+    def detectores(serie: NDArray[np.float64]) -> tuple[NDArray[np.bool_], NDArray[np.bool_]]:
+        det = detectar(serie, umbral, calentamiento)
+        return det.alerta, con_cusum(det).alerta
+
+    def sembrar(
+        magnitudes: Sequence[float], duracion: int, primero: int
+    ) -> dict[float, tuple[Acierto, Acierto]]:
+        salida: dict[float, tuple[Acierto, Acierto]] = {}
+        for magnitud in magnitudes:
+            solo_z: list[NDArray[np.bool_]] = []
+            combinado: list[NDArray[np.bool_]] = []
+            inicios: list[int] = []
+            for _ in range(replicas):
+                serie = _serie_limpia(rng, dias)
+                desde = int(rng.integers(primero, dias - duracion + 1))
+                serie[desde : desde + duracion] *= 1 + magnitud
+                a, b = detectores(serie)
+                solo_z.append(a)
+                combinado.append(b)
+                inicios.append(desde)
+            salida[magnitud] = (_acierto(solo_z, inicios, duracion), _acierto(combinado, inicios, duracion))
+        return salida
+
+    picos = sembrar(MAGNITUDES_PICO, 1, 20)
+    alzas = sembrar(MAGNITUDES_ALZA, DURACION_ALZA, 30)
+    falsas_z = falsas_c = 0
+    for _ in range(replicas):
+        a, b = detectores(_serie_limpia(rng, dias))
+        falsas_z += int(a[calentamiento:].sum())
+        falsas_c += int(b[calentamiento:].sum())
+    return Validacion(
+        replicas=replicas,
+        picos=picos,
+        alzas=alzas,
+        falsas=(falsas_z, falsas_c),
+        dias_limpios=replicas * (dias - calentamiento),
+    )

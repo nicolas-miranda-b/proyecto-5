@@ -15,7 +15,7 @@ check:
 	$(PY) -m pytest
 
 ## Todas las cifras, figuras, el bloque de cifras del README y los JSON de la página, desde cero
-## (unos dos minutos).
+## (unos tres minutos).
 reproducir: build report web
 
 build:

@@ -1,0 +1,4 @@
+# Fin de línea LF en el repositorio y en la copia de trabajo, también en Windows: build escribe LF,
+# y así una salida regenerada no aparece como cambiada solo por el fin de línea.
+* text=auto eol=lf
+*.png binary

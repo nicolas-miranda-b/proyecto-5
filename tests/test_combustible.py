@@ -76,3 +76,42 @@ def test_la_flota_es_reproducible() -> None:
     for ua, ub in zip(a.unidades, b.unidades, strict=True):
         assert np.array_equal(ua.l100, ub.l100)
         assert np.array_equal(ua.real, ub.real)
+
+
+def test_cusum_ve_un_alza_chica_que_el_z_no_ve() -> None:
+    serie = _serie(6)
+    serie[45:59] *= 1.07  # 7 %: poco más que la variación diaria (4,5 %)
+    det = cb.detectar(serie)
+    combinada = cb.con_cusum(det)
+    assert combinada.alerta[45:59].any()
+    assert (combinada.alerta >= det.alerta).all()  # el combinado nunca pierde una alerta del z
+
+
+def test_cusum_vuelve_a_cero_tras_la_alarma() -> None:
+    z = np.array([np.nan] * 3 + [2.0] * 10)
+    control = cb.cusum(z, k=0.5, h=5.0)
+    assert np.isnan(control.s[:3]).all()
+    primera = int(np.argmax(control.alarma))
+    assert control.s[primera] > 5.0
+    assert control.s[primera + 1] == 1.5  # empezó de nuevo desde 0
+
+
+def test_cusum_acota_los_picos() -> None:
+    # Un pico de z = 50 suma como el umbral (3,5), no como 50: no dispara el CUSUM solo.
+    z = np.array([0.0, 50.0, 0.0, 0.0])
+    control = cb.cusum(z)
+    assert not control.alarma.any()
+    assert control.s[1] == cb.UMBRAL - cb.CUSUM_K
+
+
+def test_validacion_con_anomalias_sembradas() -> None:
+    v = cb.validar(semilla=3, replicas=20)
+    assert set(v.picos) == set(cb.MAGNITUDES_PICO)
+    assert set(v.alzas) == set(cb.MAGNITUDES_ALZA)
+    for z, combinado in [*v.picos.values(), *v.alzas.values()]:
+        assert combinado.detectadas >= z.detectadas
+        assert z.replicas == combinado.replicas == 20
+    assert v.falsas[1] >= v.falsas[0]
+    grande = v.alzas[max(cb.MAGNITUDES_ALZA)]
+    assert grande[0].p_detecta == 1.0
+    assert v == cb.validar(semilla=3, replicas=20)
