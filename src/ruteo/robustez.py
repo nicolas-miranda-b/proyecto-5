@@ -18,7 +18,9 @@ llega tarde, atiende igual y sigue.
 **Holgura.** La forma estándar de proteger las ventanas es planificar con ellas cerradas unos
 minutos antes. Se resuelve el mismo CVRPTW con las ventanas recortadas en 15 y en 30 minutos (el
 plan con holgura) y se simula contra las ventanas **originales**: la holgura se paga en km y horas
-y se cobra en entregas a tiempo. Las horas de salida son las del plan resuelto con holgura.
+y se cobra en entregas a tiempo. Las horas de salida son las del plan resuelto con holgura. El plan
+con :data:`HOLGURA_RECOMENDADA_MIN` minutos es el que se recomienda; el plan sin holgura queda como
+el paso anterior.
 
 **Determinismo.** Solo se usan sorteos uniformes de un ``numpy.random.Generator`` con semilla y la
 inversa de la triangular, que necesita solo raíz cuadrada y operaciones básicas (redondeadas igual
@@ -42,6 +44,12 @@ DIAS_SIMULADOS = 2000
 
 #: Minutos de holgura con que se planifica: las ventanas se cierran antes por esa cantidad.
 HOLGURAS_MIN: tuple[int, ...] = (15, 30)
+
+#: La holgura del plan que se recomienda y se publica para la página (``recomendado``). Se eligió
+#: mirando la simulación del día publicado: es la que deja menos entregas tarde, y ahí cuesta lo
+#: mismo que el plan sin holgura. Es una decisión, no un cálculo: con otros datos se vuelve a mirar
+#: la tabla de robustez.
+HOLGURA_RECOMENDADA_MIN = 30
 
 #: Tolerancia en minutos para declarar una llegada tardía.
 _TOLERANCIA_MIN = 1e-6

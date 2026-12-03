@@ -89,6 +89,16 @@ def _leer(ruta: Path) -> Any:
     return json.loads(ruta.read_text(encoding="utf-8"))
 
 
+def leer_calidad(salidas: Path) -> dict[str, Any] | None:
+    """``calidad.json`` si ``build`` dejó en él un plan recomendado (el CVRPTW con holgura); si no
+    (``--sin-calidad`` o ``--sin-ventanas``), ``None``."""
+    ruta = salidas / "calidad.json"
+    if not ruta.exists():
+        return None
+    datos: dict[str, Any] = _leer(ruta)
+    return datos if "recomendado" in datos else None
+
+
 def _limpiar(ax: Axes, ejes: Sequence[str] = ("bottom",)) -> None:
     for lado in ("top", "right", "left", "bottom"):
         ax.spines[lado].set_visible(lado in ejes)
@@ -111,11 +121,18 @@ def _rutas_geojson(geo: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def figura_mapa(salidas: Path, vias_json: Path, destino: Path) -> Path:
-    """Pequeños múltiplos: una fila por plan, un panel por camión. El de abajo es el recomendado:
-    el optimizado con ventanas, si se resolvió; si no (``build --sin-ventanas``), el CVRP."""
+    """Pequeños múltiplos: una fila por plan, un panel por camión. El de abajo es el recomendado
+    (el optimizado con ventanas y holgura) si ``build`` lo calculó; si no, el optimizado con
+    ventanas, y si tampoco se resolvió (``build --sin-ventanas``), el CVRP."""
     comp = _leer(salidas / "comparacion.json")
     con = comp["con_ventanas"]
-    if "despues" in con:
+    calidad = leer_calidad(salidas)
+    if calidad is not None and (salidas / "rutas_recomendado.geojson").exists():
+        rec = calidad["recomendado"]
+        antes, despues = con["antes"], rec["plan"]
+        titulo = f"Recomendado: optimizado con ventanas y {rec['holgura_min']} min de holgura"
+        geo = "rutas_recomendado.geojson"
+    elif "despues" in con:
         antes, despues = con["antes"], con["despues"]
         titulo, geo = "Después: optimizado con ventanas (CVRPTW)", "rutas_despues_ventanas.geojson"
     else:
@@ -761,12 +778,26 @@ def _pasan_la_regla(dia: dict[str, Any], plan: str) -> tuple[int, int]:
     return len(pasados), max((r["vuelta"] for r in rutas), default=0)
 
 
-def tabla_escenarios(datos: dict[str, Any]) -> list[str]:
-    """Tabla en Markdown de los tres días: costo, entregas a tiempo, km, horas y camiones."""
+def _tarde_simulado(sim: dict[str, Any]) -> str:
+    return f"simulado, {fmt(sim['tardias_media'], 2)} entregas tarde por día"
+
+
+def tabla_escenarios(datos: dict[str, Any], calidad: dict[str, Any] | None = None) -> list[str]:
+    """Tabla en Markdown de los tres días: costo, entregas a tiempo, km, horas y camiones.
+
+    Con ``calidad`` (:func:`leer_calidad`), el día normal lleva una fila más: el plan recomendado,
+    que es el optimizado resuelto con holgura. El optimizado sin holgura queda como el paso
+    anterior, y los dos dicen cuánto llegan tarde en la simulación con tiempos variables.
+    """
     lineas = [
-        "| Día | Plan | Costo (Bs/día) | A tiempo | km | Horas en ruta | Camiones (vueltas) | Qué se rompe |",
+        "| Día | Plan | Costo (Bs/día) | A tiempo en el plan | km | Horas en ruta | Camiones (vueltas)"
+        " | Qué se rompe |",
         "|---|---|---:|---:|---:|---:|---:|---|",
     ]
+    rec = None if calidad is None else calidad["recomendado"]
+    sin_holgura = (
+        None if calidad is None else next(p for p in calidad["robustez"]["planes"] if p["holgura_min"] == 0)
+    )
     for clave, dia in datos["dias"].items():
         for plan in ("manual", "optimizado"):
             m = dia[plan]
@@ -788,17 +819,41 @@ def tabla_escenarios(datos: dict[str, Any]) -> list[str]:
                     rompe.append(
                         f"{_plural(pasados, 'camión necesita', 'camiones necesitan')} {vueltas} vueltas"
                     )
+            nombre, que = "Manual" if plan == "manual" else "Optimizado", "; ".join(rompe) or "nada"
+            con_simulacion = clave == "normal" and plan == "optimizado" and sin_holgura is not None
+            if con_simulacion and sin_holgura is not None:
+                nombre = "Optimizado sin holgura (el paso anterior)"
+                que = f"{'; '.join(rompe) or 'nada en el plan'}; {_tarde_simulado(sin_holgura)}"
             celdas = [
                 f"{NOMBRE_DIA[clave]} ({dia['pedidos']} pedidos, {dia['regla']})" if plan == "manual" else "",
-                "Manual" if plan == "manual" else "Optimizado",
+                nombre,
                 fmt(m["costo_bs"], 0),
                 f"{m['a_tiempo']} de {m['pedidos']} ({fmt(m['a_tiempo_pct'], 0)} %)",
                 fmt(m["km"]),
                 fmt(m["horas"]),
                 f"{m['camiones']} ({m['vueltas']})",
-                "; ".join(rompe) or "nada",
+                que,
             ]
             lineas.append("| " + " | ".join(celdas) + " |")
+            if con_simulacion and rec is not None:
+                p = rec["plan"]
+                celdas = [
+                    "",
+                    f"**Optimizado con {rec['holgura_min']} min de holgura (el recomendado)**",
+                    f"**{fmt(rec['costo_bs'], 0)}**",
+                    f"{rec['a_tiempo']} de {rec['pedidos']}"
+                    f" ({fmt(100 * rec['a_tiempo'] / rec['pedidos'], 0)} %)",
+                    fmt(p["km"]),
+                    fmt(p["horas"]),
+                    f"{p['camiones']} ({len(p['rutas'])})",
+                    (
+                        "nada en el plan"
+                        if rec["a_tiempo"] == rec["pedidos"]
+                        else "entregas fuera de su ventana"
+                    )
+                    + f"; {_tarde_simulado(rec['simulacion'])}",
+                ]
+                lineas.append("| " + " | ".join(celdas) + " |")
     return lineas
 
 
@@ -874,16 +929,22 @@ def bloque_readme(salidas: Path) -> str:
         if libres > 0
         else f" con {_plural(normal['optimizado']['camiones'], 'camión', 'camiones')}"
     )
+    dia_normal = (
+        f"- **Día normal:** el optimizado cuesta Bs {fmt(ahorro_bs, 0)} menos por día"
+        f" ({fmt(100 * ahorro_bs / normal['manual']['costo_bs'], 0)} %), entrega los"
+        f" {normal['pedidos']} pedidos a tiempo{camiones}: unos Bs {fmt(anual, 0)} al año en"
+        f" {DIAS_REPARTO_ANIO} días de reparto.{distancia}"
+    )
+    calidad = leer_calidad(salidas)
+    if calidad is not None and ahv is not None:
+        dia_normal = _dia_normal_recomendado(calidad, normal, ah, ahv)
     lineas = [
         f"Un día de reparto, en bolivianos por día. Flota: {normal['camiones']} camiones de"
         f" {normal['capacidad']} cajas.",
         "",
-        *tabla_escenarios(datos),
+        *tabla_escenarios(datos, calidad),
         "",
-        f"- **Día normal:** el optimizado cuesta Bs {fmt(ahorro_bs, 0)} menos por día"
-        f" ({fmt(100 * ahorro_bs / normal['manual']['costo_bs'], 0)} %), entrega los"
-        f" {normal['pedidos']} pedidos a tiempo{camiones}: unos Bs {fmt(anual, 0)} al año en"
-        f" {DIAS_REPARTO_ANIO} días de reparto.{distancia}",
+        dia_normal,
         f"- **Sin solución:** {fmt(sin['cajas'], 0)} cajas y"
         f" {fmt(sin['cuenta_capacidad']['capacidad_flota'], 0)} de capacidad en una vuelta. Faltan"
         f" {sin['cuenta_capacidad']['faltan_cajas']} cajas: el optimizado deja fuera"
@@ -906,6 +967,36 @@ def bloque_readme(salidas: Path) -> str:
                 else " Alquilar no convendría ni con los camiones gratis."
             )
     return "\n".join(lineas)
+
+
+def _dia_normal_recomendado(
+    calidad: dict[str, Any], normal: dict[str, Any], ah: dict[str, Any], ahv: dict[str, Any]
+) -> str:
+    """El día normal contado desde el plan recomendado (con holgura): su ahorro frente a las zonas
+    fijas, y al lado el del optimizado sin holgura y el del CVRP sin ventanas."""
+    rec = calidad["recomendado"]
+    ar, plan = rec["ahorro"], rec["plan"]
+    sin_holgura = next(p for p in calidad["robustez"]["planes"] if p["holgura_min"] == 0)
+    libres = normal["manual"]["camiones"] - plan["camiones"]
+    camiones = (
+        f" y deja {_plural(libres, 'camión', 'camiones')} en el depósito"
+        if libres > 0
+        else f" con {_plural(plan['camiones'], 'camión', 'camiones')}"
+    )
+    return (
+        f"- **Día normal:** el plan recomendado (el optimizado con {rec['holgura_min']} min de holgura)"
+        f" cuesta Bs {fmt(ar['costo_bs'], 0)} menos por día que el manual"
+        f" ({fmt(100 * ar['costo_bs'] / normal['manual']['costo_bs'], 0)} %), entrega"
+        f" {rec['a_tiempo']} de {rec['pedidos']} pedidos a tiempo en el plan{camiones}: unos"
+        f" Bs {fmt(ar['costo_bs_anio'], 0)} al año en {DIAS_REPARTO_ANIO} días de reparto. Recorre"
+        f" {fmt(ar['km'])} km menos (−{fmt(ar['km_pct'])} %); el optimizado sin holgura,"
+        f" {fmt(ahv['km'])} km menos (−{fmt(ahv['km_pct'])} %), y un CVRP que ignora los horarios,"
+        f" {fmt(ah['km'])} km menos (−{fmt(ah['km_pct'])} %). En"
+        f" {fmt(rec['simulacion']['dias_simulados'], 0)} días simulados con tráfico y atención"
+        f" variables (supuestos), el recomendado llega tarde"
+        f" {fmt(rec['simulacion']['tardias_media'], 2)} veces por día y el optimizado sin holgura,"
+        f" {fmt(sin_holgura['tardias_media'], 2)}."
+    )
 
 
 def actualizar_readme(readme: Path, bloque: str) -> bool:
@@ -945,7 +1036,7 @@ def seccion_demanda(salidas: Path, rel: PurePosixPath) -> list[str]:
         " + alquiler; horizonte: un día. «A tiempo» es atendido hoy dentro de la ventana que pidió el"
         " cliente.",
         "",
-        *tabla_escenarios(datos),
+        *tabla_escenarios(datos, leer_calidad(salidas)),
         "",
         f"El plan manual de demanda alta reparte {fmt(alta['cajas'], 0)} cajas en zonas que suman"
         f" {alta['cajas_de_mas_zonas']} cajas más de las que entran en una vuelta: vuelve a cargar"
@@ -1033,8 +1124,17 @@ def escribir_reporte(salidas: Path, imagenes: Path, figuras: Sequence[Path]) -> 
     res = _leer(salidas / "resumen.json")
     e, r, c = comp["escenario"], res["ruteo"], res["combustible"]
     ah = r["ahorro"]
-    # El ahorro en diésel se cuenta sobre el plan recomendado: el optimizado con ventanas.
-    recomendado = r.get("con_ventanas", r)
+    # El ahorro en diésel se cuenta sobre el plan recomendado: el optimizado con ventanas y holgura
+    # si ``build`` lo calculó; si no, el optimizado con ventanas, y si tampoco, el CVRP.
+    calidad = leer_calidad(salidas)
+    rec = None if calidad is None else calidad["recomendado"]
+    if "recomendado" in r:
+        recomendado, cual = (
+            r["recomendado"],
+            f" (con ventanas y {r['recomendado']['holgura_min']} min de holgura)",
+        )
+    else:
+        recomendado, cual = r.get("con_ventanas", r), " (con ventanas)" if "con_ventanas" in r else ""
     diesel, km_rec = recomendado["diesel_ahorrado"], recomendado["ahorro"]["km"]
     # Enlaces de Markdown: siempre con «/», también en Windows.
     if imagenes.is_relative_to(salidas.parent):
@@ -1066,7 +1166,7 @@ def escribir_reporte(salidas: Path, imagenes: Path, figuras: Sequence[Path]) -> 
         "",
     ]
     diesel_texto = [
-        f"En diésel, el plan recomendado{' (con ventanas)' if 'con_ventanas' in r else ''} recorre"
+        f"En diésel, el plan recomendado{cual} recorre"
         f" {fmt(km_rec)} km menos por día. Con {fmt(CONSUMO_REPARTO_L100, 0)} l/100 km (supuesto) y el",
         f"diésel a Bs {fmt(PRECIO_DIESEL_BS, 2)} por litro, son {fmt(diesel['litros_dia'])} litros y"
         f" Bs {fmt(diesel['bs_dia'], 0)} por día:",
@@ -1088,11 +1188,28 @@ def escribir_reporte(salidas: Path, imagenes: Path, figuras: Sequence[Path]) -> 
             _fila_plan("Antes: zonas fijas", cv["antes"], ventanas=True),
             _fila_plan("CVRP sin ventanas", cv["despues_sin_ventanas"], ventanas=True),
             _fila_plan("CVRP con ventanas", cv["despues"], ventanas=True),
+        ]
+        if rec is not None:
+            lineas.append(
+                _fila_plan(
+                    f"**CVRP con ventanas y {rec['holgura_min']} min de holgura (el recomendado)**",
+                    rec["plan"],
+                    ventanas=True,
+                )
+            )
+        lineas += [
             "",
             f"Frente al plan de hoy, el optimizado con ventanas recorre {fmt(ahv['km'])} km menos",
             f"(−{fmt(ahv['km_pct'])} %) e incumple {cv['despues']['ventanas_incumplidas']} ventanas.",
-            "",
         ]
+        if rec is not None:
+            lineas += [
+                f"El recomendado, resuelto con las ventanas cerradas {rec['holgura_min']} minutos antes,"
+                f" recorre {fmt(rec['ahorro']['km'])} km menos",
+                f"(−{fmt(rec['ahorro']['km_pct'])} %) e incumple {rec['plan']['ventanas_incumplidas']}"
+                " ventanas; por qué se recomienda está en la sección de robustez.",
+            ]
+        lineas.append("")
     lineas += diesel_texto
     calentamiento = c["calentamiento_dias"]
     demora = c["ralenti_dias_hasta_alerta"]

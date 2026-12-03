@@ -8,9 +8,11 @@ from typing import Any
 
 import pytest
 
+from ruteo import robustez as rb
 from ruteo.cli import main
+from ruteo.galeria import BLOQUES, marcas
 from ruteo.reporte import MARCA_FIN, MARCA_INICIO
-from ruteo.web import diferencias, esquema, rompe
+from ruteo.web import diferencias, esquema, rompe, ruteo_web
 
 ESQUEMA_WEB = Path(__file__).parent / "datos" / "esquema_web.json"
 
@@ -36,7 +38,7 @@ CHICO = [
 ]
 
 #: Claves que ``ruteo.json`` suma a las de la página publicada.
-CLAVES_NUEVAS = ("escenarios", "recuperacion", "metodos", "robustez", "dia_en_el_tiempo")
+CLAVES_NUEVAS = ("escenarios", "recuperacion", "metodos", "robustez", "dia_en_el_tiempo", "recomendado")
 
 #: Claves que ``combustible.json`` suma a las de la página publicada.
 CLAVES_NUEVAS_COMBUSTIBLE = ("cusum", "validacion")
@@ -62,6 +64,7 @@ def test_build_escribe_las_salidas(salidas: Path) -> None:
         "rutas_antes.geojson",
         "rutas_despues.geojson",
         "rutas_despues_ventanas.geojson",
+        "rutas_recomendado.geojson",
         "comparacion.json",
         "resumen.json",
         "combustible_diario.csv",
@@ -133,6 +136,43 @@ def test_report_regenera_el_bloque_del_readme(salidas: Path, archivo_vias: Path,
     assert sin_marcas.read_text(encoding="utf-8") == "nada que tocar\n"
 
 
+def test_report_escribe_los_bloques_del_plan_recomendado(
+    salidas: Path, archivo_vias: Path, tmp_path: Path
+) -> None:
+    # El titular, la recomendación, las tablas de calidad y los límites salen de ``outputs/``.
+    readme = tmp_path / "README.md"
+    cuerpo = "\n\n".join(
+        f"{inicio}\nviejo {nombre}\n{fin}" for nombre in BLOQUES for inicio, fin in [marcas(nombre)]
+    )
+    readme.write_text(f"# Arriba\n\n{cuerpo}\n\nAbajo\n", encoding="utf-8")
+    comun = ["--salidas", str(salidas), "--vias", str(archivo_vias), "--imagenes", str(tmp_path / "img")]
+    assert main(["report", *comun, "--readme", str(readme)]) == 0
+    texto = readme.read_text(encoding="utf-8")
+    assert texto.startswith("# Arriba\n\n") and texto.endswith("\n\nAbajo\n")
+    assert "viejo" not in texto
+    for nombre in BLOQUES:
+        inicio, fin = marcas(nombre)
+        assert texto.count(inicio) == texto.count(fin) == 1
+    rec = _leer(salidas / "calidad.json")["recomendado"]
+    holgura = rec["holgura_min"]
+    assert f"**{holgura} minutos de holgura**" in texto  # el titular dice cuál es el plan
+    assert f"Optimizado con {holgura} min de holgura (el recomendado)" in texto
+    assert "Optimizado sin holgura (el paso anterior)" in texto
+    assert "> **In English.**" in texto
+    assert "como mucho" in texto and "a lo sumo" not in texto
+    assert "Sin ventana móvil en el detector" in texto
+    assert "La línea base no usa la misma regla los dos días" in texto
+    assert "Alertas que eran anomalías (flota)" in texto
+    assert {"metodos.png", "gantt.png", "robustez.png"} <= {p.name for p in (tmp_path / "img").iterdir()}
+    # El reporte lleva las mismas tablas y los mismos límites.
+    reporte = (salidas / "reporte.md").read_text(encoding="utf-8")
+    assert f"{holgura} min de holgura (el recomendado)" in reporte
+    assert "Límites de estas cifras" in reporte
+    # Dos veces da lo mismo.
+    assert main(["report", *comun, "--readme", str(readme)]) == 0
+    assert readme.read_text(encoding="utf-8") == texto
+
+
 def test_export_web_tiene_las_claves_de_la_pagina(salidas: Path, tmp_path: Path) -> None:
     destino = tmp_path / "web"
     assert main(["export-web", "--salidas", str(salidas), "--destino", str(destino)]) == 0
@@ -154,7 +194,8 @@ def test_export_web_tiene_las_claves_de_la_pagina(salidas: Path, tmp_path: Path)
         assert paradas == list(range(1, len(ruteo["clientes"]) + 1))  # índices 1..n, como lee la página
         assert ruteo[plan]["vehiculos"] == len(ruteo[plan]["rutas"])
     assert all(isinstance(r["min"], int) for r in ruteo["despues"]["rutas"])
-    # «Después» es el plan recomendado, el optimizado con ventanas, y el ahorro es contra él.
+    # «Después» es el optimizado con ventanas sin holgura (el paso anterior), y el ahorro es contra
+    # él: la página de hoy lee las dos claves. El plan recomendado va aparte, en ``recomendado``.
     con = _leer(salidas / "comparacion.json")["con_ventanas"]
     assert ruteo["despues"]["km"] == con["despues"]["km"]
     assert ruteo["despues"]["horas"] == con["despues"]["horas"]
@@ -182,6 +223,69 @@ def test_export_web_tiene_las_claves_de_la_pagina(salidas: Path, tmp_path: Path)
     assert elegida["costo_bs"] == min(s["costo_bs"] for s in rec["salidas"] if s["cumple"])
 
 
+def test_export_web_publica_el_plan_recomendado(salidas: Path, tmp_path: Path) -> None:
+    destino = tmp_path / "web"
+    assert main(["export-web", "--salidas", str(salidas), "--destino", str(destino)]) == 0
+    ruteo = _leer(destino / "ruteo.json")
+    rec, despues = ruteo["recomendado"], ruteo["despues"]
+    calidad = _leer(salidas / "calidad.json")
+    planes = {p["holgura_min"]: p for p in calidad["robustez"]["planes"]}
+    # Es el plan con la holgura recomendada, con la forma de ``despues``.
+    assert rec["holgura_min"] == rb.HOLGURA_RECOMENDADA_MIN
+    con_holgura = planes[rec["holgura_min"]]
+    assert set(despues) <= set(rec)
+    assert all(set(r) == set(despues["rutas"][0]) for r in rec["rutas"])
+    assert sorted(p for r in rec["rutas"] for p in r["paradas"]) == list(range(1, len(ruteo["clientes"]) + 1))
+    assert rec["vehiculos"] == len(rec["rutas"]) == con_holgura["camiones"]
+    assert all(r["carga"] <= ruteo["capacidad"] for r in rec["rutas"])
+    geo = _leer(salidas / "rutas_recomendado.geojson")
+    lineas = [f["geometry"]["coordinates"] for f in geo["features"] if f["properties"]["tipo"] == "ruta"]
+    assert [r["linea"] for r in rec["rutas"]] == lineas
+    # Sus cifras son las de la fila de esa holgura en la tabla de robustez.
+    for clave in ("km", "horas", "costo_bs", "tardias_media", "p_alguna_tarde_pct", "tardias_p90"):
+        assert rec[clave] == con_holgura[clave], clave
+        assert rec["sin_holgura"][clave] == planes[0][clave], clave
+    assert rec["histograma_tardias"] == con_holgura["histograma_tardias"]
+    assert sum(rec["histograma_tardias"]) == rec["dias_simulados"]
+    assert rec["sin_holgura"]["km"] == despues["km"]  # el paso anterior es el plan de ``despues``
+    # En el plan cumple todas las ventanas que pidió el cliente, con la holgura de margen.
+    assert rec["a_tiempo"] == rec["pedidos"] == len(ruteo["clientes"])
+    ventana = {c["cliente"]: c["ventana_min"] for c in _leer(salidas / "comparacion.json")["clientes"]}
+    for p in rec["paradas"]:
+        abre, cierra = ventana[p["cliente"]]
+        assert p["margen_min"] >= min(rec["holgura_min"], cierra - abre) - 0.11
+    assert [p["cliente"] for p in rec["paradas"]] == [c for r in rec["rutas"] for c in r["paradas"]]
+    # El ahorro es ``antes`` menos este plan, en km y en Bs.
+    assert rec["ahorro"]["km"] == round(ruteo["antes"]["km"] - rec["km"], 1)
+    manual = ruteo["escenarios"]["normal"]["manual"]["costo_bs"]
+    assert rec["ahorro"]["costo_bs"] == manual - rec["costo_bs"]
+    # Su horario es el de sus rutas, con las ventanas del cliente.
+    horario = rec["dia_en_el_tiempo"]["horario"]
+    assert [[p["cliente"] for p in c["paradas"]] for c in horario] == [r["paradas"] for r in rec["rutas"]]
+    assert all(p["ventana_min"] == ventana[p["cliente"]] for c in horario for p in c["paradas"])
+    assert len(rec["dia_en_el_tiempo"]["animacion"]["camiones"]) == rec["vehiculos"]
+    # La distancia a la cota se calcula como la de los demás métodos.
+    cota = ruteo["metodos"]["cota_manejo_min"]
+    assert rec["sobre_cota_pct"] == round(100 * (rec["manejo_min"] / cota - 1), 1)
+    assert rec["manejo_min"] >= cota
+
+
+def test_el_plan_recomendado_no_cambia_las_claves_de_antes(salidas: Path, tmp_path: Path) -> None:
+    # Las claves que la página ya lee salen idénticas, se calcule o no el plan recomendado.
+    con = ruteo_web(salidas)
+    sin_recomendado = tmp_path / "outputs"
+    sin_recomendado.mkdir()
+    for archivo in salidas.glob("*.*"):
+        (sin_recomendado / archivo.name).write_bytes(archivo.read_bytes())
+    calidad = _leer(sin_recomendado / "calidad.json")
+    del calidad["recomendado"]
+    (sin_recomendado / "calidad.json").write_text(json.dumps(calidad), encoding="utf-8")
+    sin = ruteo_web(sin_recomendado)
+    assert "recomendado" not in sin
+    assert list(con) == [*sin, "recomendado"]
+    assert {k: v for k, v in con.items() if k != "recomendado"} == sin
+
+
 def test_export_web_sin_ventanas_publica_el_cvrp(archivo_vias: Path, tmp_path: Path) -> None:
     # Con ``build --sin-ventanas`` no hay CVRPTW: la página recibe el CVRP, con la misma estructura.
     salidas, destino = tmp_path / "outputs", tmp_path / "web"
@@ -192,6 +296,7 @@ def test_export_web_sin_ventanas_publica_el_cvrp(archivo_vias: Path, tmp_path: P
     sin = _leer(salidas / "comparacion.json")["sin_ventanas"]
     assert ruteo["despues"]["km"] == sin["despues"]["km"]
     assert ruteo["ahorro"]["km"] == sin["ahorro"]["km"]
+    assert "recomendado" not in ruteo  # sin CVRPTW no hay plan con holgura que recomendar
     publicada = {k: v for k, v in _leer(ESQUEMA_WEB)["ruteo.json"].items() if k not in CLAVES_NUEVAS}
     assert diferencias(publicada, esquema(ruteo)) == []
 

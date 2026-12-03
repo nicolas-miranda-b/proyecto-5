@@ -4,11 +4,20 @@ La página (``/proyectos/ruteo``) lee ``ruteo.json`` y ``combustible.json``. Est
 partir de ``outputs/`` (no vuelve a resolver nada) y compara sus claves con las de otra copia, por
 ejemplo la publicada, para asegurar que la página los pueda leer sin cambios.
 
-``ruteo.json`` suma cinco claves a las de la página publicada: ``escenarios``, ``recuperacion``,
-``metodos``, ``robustez`` y ``dia_en_el_tiempo``; ``combustible.json``, dos: ``cusum`` y
-``validacion`` (su forma está en el README, «Para la página»). Solo se agregan claves: una clave nueva no le
-impide nada a la página que no la lee, así que la comparación la informa pero no la cuenta como
-diferencia que rompe.
+``ruteo.json`` suma seis claves a las de la primera página (``deposito``, ``clientes``,
+``capacidad``, ``antes``, ``despues``, ``ahorro`` y ``red``): ``escenarios`` y ``recuperacion`` (los
+días que no entran), ``metodos``, ``robustez`` y ``dia_en_el_tiempo`` (la calidad y la robustez del
+plan) y ``recomendado`` (el plan con holgura, que es el que se recomienda). ``combustible.json``
+suma dos: ``cusum`` y ``validacion``. Su forma está en el README, «Para la página». Solo se agregan
+claves: una clave nueva no le impide nada a la página que no la lee, así que la comparación la
+informa pero no la cuenta como diferencia que rompe.
+
+**Qué plan es cada clave.** ``despues``, ``ahorro``, ``dia_en_el_tiempo`` y las ``paradas`` de
+``robustez`` son del optimizado con ventanas **sin holgura**: el paso anterior, que cumple todos los
+horarios en el plan pero llega tarde cuando los tiempos varían. El plan que se recomienda, el mismo
+modelo resuelto con holgura, va entero en ``recomendado``, con la forma de ``despues`` más su costo,
+su ahorro, sus tardanzas simuladas y su propio ``dia_en_el_tiempo``. Las claves de antes no cambian
+de valor ni de forma.
 """
 
 from __future__ import annotations
@@ -157,7 +166,8 @@ CIFRAS_ROBUSTEZ = (
 
 def calidad_web(salidas: Path) -> dict[str, Any]:
     """Las claves ``metodos``, ``robustez`` y ``dia_en_el_tiempo``; vacío si ``build`` no las
-    calculó (``--sin-calidad``)."""
+    calculó (``--sin-calidad``). ``dia_en_el_tiempo`` y las ``paradas`` de ``robustez`` son del plan
+    sin holgura (``despues``); los del recomendado van en ``recomendado``."""
     ruta = salidas / "calidad.json"
     if not ruta.exists():
         return {}
@@ -191,6 +201,50 @@ def calidad_web(salidas: Path) -> dict[str, Any]:
         linea = _leer_json(tiempo)
         salida["dia_en_el_tiempo"] = {"horario": linea["horario"], "animacion": linea["animacion"]}
     return salida
+
+
+#: Lo que se publica de la simulación del plan recomendado, y del plan sin holgura para comparar.
+CIFRAS_SIMULACION = ("tardias_media", "p_alguna_tarde_pct", "tardias_p90", "histograma_tardias")
+CIFRAS_SIN_HOLGURA = ("km", "horas", "costo_bs", "tardias_media", "p_alguna_tarde_pct", "tardias_p90")
+
+#: Lo que se publica del ahorro del plan recomendado frente al plan por zonas.
+CIFRAS_AHORRO = ("km", "km_pct", "horas", "horas_pct", "costo_bs", "costo_pct")
+
+
+def recomendado_web(salidas: Path) -> dict[str, Any]:
+    """La clave ``recomendado``: el plan con holgura con la forma de ``despues`` (rutas con su
+    línea, km, horas y vehículos) más su costo, su ahorro frente a ``antes``, su distancia a la
+    cota, sus tardanzas simuladas (en total y por parada) y su horario y su animación. Vacío si
+    ``build`` no lo calculó (``--sin-calidad`` o ``--sin-ventanas``)."""
+    ruta = salidas / "calidad.json"
+    if not ruta.exists():
+        return {}
+    datos = _leer_json(ruta)
+    if "recomendado" not in datos:
+        return {}
+    rec = datos["recomendado"]
+    sin = next(p for p in datos["robustez"]["planes"] if p["holgura_min"] == 0)
+    tiempo = _leer_json(salidas / "linea_tiempo.json")["recomendado"]
+    return {
+        "recomendado": {
+            "holgura_min": rec["holgura_min"],
+            **_plan_web(rec["plan"], _leer_json(salidas / "rutas_recomendado.geojson")),
+            "costo_bs": rec["costo_bs"],
+            "a_tiempo": rec["a_tiempo"],
+            "pedidos": rec["pedidos"],
+            "manejo_min": rec["manejo_min"],
+            "sobre_cota_pct": rec["sobre_cota_pct"],
+            "ahorro": {k: rec["ahorro"][k] for k in CIFRAS_AHORRO},
+            "dias_simulados": rec["simulacion"]["dias_simulados"],
+            **{k: rec["simulacion"][k] for k in CIFRAS_SIMULACION},
+            "sin_holgura": {k: sin[k] for k in CIFRAS_SIN_HOLGURA},
+            "paradas": [
+                {k: p[k] for k in ("cliente", "camion", "orden", "margen_min", "p_tarde_pct")}
+                for p in rec["paradas"]
+            ],
+            "dia_en_el_tiempo": {"horario": tiempo["horario"], "animacion": tiempo["animacion"]},
+        }
+    }
 
 
 def control_web(salidas: Path) -> dict[str, Any]:
@@ -232,13 +286,15 @@ def control_web(salidas: Path) -> dict[str, Any]:
 
 
 def ruteo_web(salidas: Path) -> dict[str, Any]:
-    """``ruteo.json`` de la página: el plan por zonas contra el recomendado, y los tres días con las
-    salidas de recuperación.
+    """``ruteo.json`` de la página: el plan por zonas contra el optimizado, el plan recomendado y
+    los tres días con las salidas de recuperación.
 
-    El recomendado es el optimizado **con ventanas** (CVRPTW), y los dos se miden contra las
-    ventanas de los clientes, como en el README. El CVRP sin ventanas no se publica: ahorra más km
-    pero incumple horarios, y no es lo que se recomienda. Solo con ``build --sin-ventanas``, que no
-    resuelve el CVRPTW, se publica el CVRP.
+    ``despues`` es el optimizado **con ventanas y sin holgura** (CVRPTW), y los dos se miden contra
+    las ventanas de los clientes, como en el README. El plan que se recomienda es ese mismo modelo
+    resuelto con holgura, y va en ``recomendado`` (:func:`recomendado_web`); ``despues`` no cambia,
+    porque la página de hoy lo lee. El CVRP sin ventanas no se publica: ahorra más km pero incumple
+    horarios. Solo con ``build --sin-ventanas``, que no resuelve el CVRPTW, se publica el CVRP en
+    ``despues`` y no hay ``recomendado``.
     """
     comp = _leer_json(salidas / "comparacion.json")
     con = comp["con_ventanas"]
@@ -257,6 +313,7 @@ def ruteo_web(salidas: Path) -> dict[str, Any]:
         "red": comp["escenario"]["red"],
         **escenarios_web(salidas),
         **calidad_web(salidas),
+        **recomendado_web(salidas),
     }
 
 

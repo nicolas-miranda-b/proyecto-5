@@ -294,6 +294,115 @@
           }
         ]
       }
+    },
+    "recomendado": {
+      "holgura_min": "número",
+      "rutas": [
+        {
+          "vehiculo": "número",
+          "paradas": [
+            "número"
+          ],
+          "km": "número",
+          "min": "número",
+          "carga": "número",
+          "linea": [
+            [
+              "número"
+            ]
+          ]
+        }
+      ],
+      "km": "número",
+      "horas": "número",
+      "vehiculos": "número",
+      "ruta_mas_larga_min": "número",
+      "costo_bs": "número",
+      "a_tiempo": "número",
+      "pedidos": "número",
+      "manejo_min": "número",
+      "sobre_cota_pct": "número",
+      "ahorro": {
+        "km": "número",
+        "km_pct": "número",
+        "horas": "número",
+        "horas_pct": "número",
+        "costo_bs": "número",
+        "costo_pct": "número"
+      },
+      "dias_simulados": "número",
+      "tardias_media": "número",
+      "p_alguna_tarde_pct": "número",
+      "tardias_p90": "número",
+      "histograma_tardias": [
+        "número"
+      ],
+      "sin_holgura": {
+        "km": "número",
+        "horas": "número",
+        "costo_bs": "número",
+        "tardias_media": "número",
+        "p_alguna_tarde_pct": "número",
+        "tardias_p90": "número"
+      },
+      "paradas": [
+        {
+          "cliente": "número",
+          "camion": "número",
+          "orden": "número",
+          "margen_min": "número",
+          "p_tarde_pct": "número"
+        }
+      ],
+      "dia_en_el_tiempo": {
+        "horario": [
+          {
+            "camion": "número",
+            "vuelta": "número",
+            "sale_min": "número",
+            "vuelve_min": "número",
+            "carga": "número",
+            "paradas": [
+              {
+                "cliente": "número",
+                "cajas": "número",
+                "llega_min": "número",
+                "inicia_min": "número",
+                "termina_min": "número",
+                "ventana_min": [
+                  "número"
+                ],
+                "margen_min": "número"
+              }
+            ],
+            "tramos": [
+              {
+                "tipo": "texto",
+                "inicio_min": "número",
+                "fin_min": "número"
+              }
+            ]
+          }
+        ],
+        "animacion": {
+          "inicio_min": "número",
+          "paso_min": "número",
+          "pasos": "número",
+          "camiones": [
+            {
+              "camion": "número",
+              "pos": [
+                [
+                  "número"
+                ]
+              ],
+              "estado": [
+                "número"
+              ]
+            }
+          ]
+        }
+      }
     }
   },
   "combustible.json": {

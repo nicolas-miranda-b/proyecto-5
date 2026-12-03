@@ -207,6 +207,35 @@
           "cumple": false
         }
       }
+    },
+    "recomendado": {
+      "holgura_min": 30,
+      "km": 176.7,
+      "horas": 13.2,
+      "camiones": 5,
+      "costo_bs": 1222,
+      "a_tiempo": 64,
+      "pedidos": 64,
+      "sobre_cota_pct": 7.6,
+      "ahorro": {
+        "km": 49.8,
+        "km_pct": 22.0,
+        "horas": 1.4,
+        "horas_pct": 9.6,
+        "camiones": 1,
+        "ruta_mas_larga_min": -17,
+        "costo_bs": 242,
+        "costo_pct": 16.5,
+        "costo_bs_anio": 72600
+      },
+      "diesel_ahorrado": {
+        "km_dia": 49.8,
+        "litros_dia": 9.0,
+        "bs_dia": 184,
+        "bs_anio": 55300
+      },
+      "tardias_media": 0.02,
+      "p_alguna_tarde_pct": 1.6
     }
   },
   "combustible": {

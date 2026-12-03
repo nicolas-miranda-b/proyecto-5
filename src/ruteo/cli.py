@@ -101,6 +101,12 @@ def _imprimir_calidad(calidad: Calidad) -> None:
             f"    holgura {minutos} min: {r.tardias_media:.2f} entregas tarde por día,"
             f" {100 * r.p_alguna_tarde:.0f} % de días con alguna"
         )
+    if calidad.recomendado is not None:
+        rec = calidad.recomendado
+        print(
+            f"  recomendado: {rec.holgura_min} min de holgura, {rec.plan.km:.1f} km,"
+            f" {rec.plan.horas:.1f} h, {rec.plan.camiones} camiones"
+        )
 
 
 def _imprimir_demanda(demanda: Demanda) -> None:

@@ -293,11 +293,18 @@ no entra en dos, hace una tercera. El día de demanda alta le pasa a un camión,
 cajas para 180 en dos vueltas. Ese margen favorece al plan manual frente al optimizado, que hace a
 lo sumo dos.
 
+**El día normal la línea base no recarga** (§ 2): sale con cajas de más y deja pedidos sin entregar.
+Las dos reglas no son la misma. Con la de esta sección también el día normal, el plan manual entrega
+todo, con más vueltas y más costo; `correr_calidad` lo calcula y lo publica como dato de
+sensibilidad (`linea_base_con_recarga` en `outputs/calidad.json`; las cifras, en «Límites» del
+README). La línea base y la cifra principal no cambian: contra la línea base con recarga el ahorro
+sería mayor, así que el publicado es el menor de los dos.
+
 ### 6.5 Los tres días
 
 | Día | Pedidos | Regla | Plan manual | Optimizado |
 |---|---:|---|---|---|
-| Normal | 64 | una vuelta por camión | zonas fijas (§ 2) | CVRPTW (§ 3.1) |
+| Normal | 64 | una vuelta por camión | zonas fijas (§ 2) | CVRPTW (§ 3.1); el recomendado, con 30 minutos de holgura (§ 9) |
 | Demanda alta | 100 | hasta dos vueltas por camión | zonas fijas con recarga (§ 6.4) | CVRPTW con recargas y disyunciones (§ 6.1, § 6.3) |
 | Sin solución | 100 | una vuelta por camión | zonas fijas (§ 2) | CVRPTW con disyunciones (§ 6.1) |
 
@@ -441,9 +448,11 @@ mientras duran y los días hasta la primera.
 
 **Qué no hace.** No separa un alza de combustible de un cambio legítimo (más carga, otra ruta, la
 temporada de lluvias): avisa que el camión gasta distinto, y alguien lo revisa. El precio del CUSUM
-son más falsas alarmas; si la flota cambia de nivel por una razón conocida, la historia hay que
-reiniciarla a mano (una ventana móvil lo haría sola: no se implementó, porque en la simulación no
-hay cambios legítimos de nivel contra los que medirla).
+son más falsas alarmas: en la flota simulada baja la proporción de alertas que eran anomalías (la
+precisión; las dos cifras están en la tabla de control del README, junto a lo que se gana en
+detección). Si la flota cambia de nivel por una razón conocida, la historia hay que reiniciarla a
+mano (una ventana móvil lo haría sola: no se implementó, porque en la simulación no hay cambios
+legítimos de nivel contra los que medirla).
 
 ## 8. Qué tan bueno es el plan
 
@@ -486,9 +495,13 @@ s.a.  Σ_j x_ij = 2                         ∀ i ∈ V          (grado 2 en cad
 - **Vale** para todo plan que respete la capacidad, use los camiones que use, con o sin ventanas.
   **No vale** para el plan por zonas, que pasa la capacidad.
 - **Qué no da.** No es el óptimo: la separación es heurística (una exacta, como la de CVRPSEP, la
-  subiría algo) y no mira las ventanas. «+4,3 % sobre la cota» quiere decir que el plan está, **a lo
-  sumo**, 4,3 % por encima del óptimo; con ventanas, el óptimo está más arriba que la cota y la
-  distancia real es menor que la que se informa.
+  subiría algo) y no mira las ventanas. «+8,7 % sobre la cota» quiere decir que el plan maneja,
+  **como mucho**, 8,7 % más que el óptimo: el óptimo está entre la cota y el plan, no se sabe dónde.
+  Con ventanas, el óptimo está más arriba que la cota, y la distancia real es como mucho la que se
+  informa.
+- **De qué plan es cada cifra.** Cada plan se compara con la misma cota. El CVRPTW sin holgura queda
+  a +8,7 %; el recomendado (30 minutos de holgura, § 9), a +7,6 %. El +4,3 % es del CVRP sin
+  ventanas, que incumple 10 horarios: no dice nada de un plan que los cumple.
 - **Comprobado** contra la fuerza bruta (todas las particiones y órdenes) en un caso de seis clientes:
   la cota no pasa al óptimo y queda por encima del 80 % de él.
 - **Determinismo.** Las soluciones del simplex se redondean a seis decimales antes de buscar cortes,
@@ -515,21 +528,35 @@ camión vuelve pasadas las 16:00.
 antes de que abra), con el mismo límite de soluciones; las salidas son las de ese plan, y se simula
 contra las ventanas **originales**. Los tres planes se simulan con la misma semilla.
 
+**El plan recomendado** es el de 30 minutos (`HOLGURA_RECOMENDADA_MIN`). No lo elige una regla: es
+una decisión tomada mirando esta simulación, y se evalúa con los mismos días simulados con los que
+se eligió. Sus rutas, su costo, su ahorro frente a las zonas fijas, su distancia a la cota y sus
+tardanzas simuladas van en la clave `recomendado` de `outputs/calidad.json`; el modelo de ruteo es
+el de § 3.1, sin cambios.
+
 **Determinismo.** Solo sorteos uniformes (`Generator.random`, exactos a partir de los bits) y la
 inversa de la triangular, que usa raíz cuadrada y operaciones básicas, redondeadas igual en cualquier
 procesador: no hay exponenciales ni logaritmos de la biblioteca del sistema.
 
 **Qué no hace.** Los factores son supuestos, no medidos: con el GPS de la flota se estiman por
 tramo y franja horaria. No hay correlación entre tramos cercanos más allá del factor del día, ni
-reacción del chofer (no reordena la ruta si viene atrasado). Que el plan con 30 minutos de holgura
-cueste lo mismo que el publicado dice, sobre todo, que la búsqueda no es exacta (§ 5: con más
-soluciones el CVRPTW también baja): la holgura no es gratis en general, pero aquí es barata.
+reacción del chofer (no reordena la ruta si viene atrasado). El plan con 30 minutos de holgura
+recorre medio kilómetro más que el plan sin holgura, pero sus rutas duran menos (el objetivo de la
+búsqueda es la duración, § 3.1) y cuesta lo mismo. Que dure menos dice que la búsqueda no es exacta
+(§ 5: con más soluciones el CVRPTW también baja): todo plan que cumple las ventanas recortadas
+cumple las originales, así que con una búsqueda exacta el plan con holgura nunca duraría menos. La
+holgura no es gratis en general; aquí es barata.
 
 ## 10. El día en el tiempo
 
-`horarios.horario` arma, para cada camión del plan recomendado, sus tramos (manejo, espera y
-atención) desde que sale hasta que vuelve, con la ventana y el margen de cada parada (minutos entre
-el inicio de la atención y el cierre). `horarios.animacion` da la posición de cada camión cada dos
+`horarios.horario` arma, para cada camión de un plan, sus tramos (manejo, espera y atención) desde
+que sale hasta que vuelve, con la ventana y el margen de cada parada (minutos entre el inicio de la
+atención y el cierre). `horarios.animacion` da la posición de cada camión cada dos
 minutos, interpolada sobre los nodos de la red con el tiempo de cada tramo (`min` del grafo), quieta
 en el cliente mientras espera o atiende y en el depósito antes de salir y después de volver. Solo
 reordena lo que ya midió `evaluar`; no resuelve nada.
+
+Se arma para dos planes, en `outputs/linea_tiempo.json`: el CVRPTW sin holgura (claves `horario` y
+`animacion`, las que ya leía la página) y el recomendado (clave `recomendado`, con su propio
+`horario` y `animacion`). El del recomendado se mide contra las ventanas que pidió cada cliente, no
+contra las recortadas: el margen que muestra es el que de verdad le queda a cada cierre.
